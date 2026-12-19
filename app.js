@@ -174,11 +174,10 @@ function openPlayer(index, list){
   window.scrollTo(0,0);
 }
 function closePlayer(){ document.getElementById("playerFrame").src=""; document.getElementById("player").style.display="none"; }
-function showFeed(){ closePlayer(); window.scrollTo(0,0); document.getElementById("searchInput").value=""; isSearching=false; render(myVideos.length?myVideos:allVideos); }
+function showFeed(){ closePlayer(); window.scrollTo(0,0); document.getElementById("searchInput").value=""; isSearching=false; render(allVideos); }
 async function loadTrending(){
   if(trendingLoaded) return;
   trendingLoaded = true;
-  if(myVideos.length>0){ render(myVideos); return; }
   let mixed=[];
   ytNextPageToken = "";
   try{
@@ -194,8 +193,8 @@ async function loadTrending(){
     let d2 = await r2.json();
     if(d2.list) d2.list.forEach(v => mixed.push({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",category:"Trending",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url}));
   }catch(e){}
-  if(mixed.length>0){ mixed.sort(()=>Math.random()-0.5); allVideos=mixed; render(mixed); }
-  else { document.getElementById("loading").textContent="No videos yet. create a channel and upload."; }
+  if(mixed.length>0){ mixed.sort(()=>Math.random()-0.5); allVideos=[...myVideos, ...mixed]; render(allVideos); }
+  else { if(myVideos.length>0){ allVideos=[...myVideos]; render(allVideos); } else { document.getElementById("loading").textContent="No videos yet. create a channel and upload."; } }
 }
 async function loadMoreTrending(){
   if(isLoadingMore || isSearching) return;
@@ -236,6 +235,6 @@ db.collection("videos").onSnapshot((snap)=>{
     return tb-ta;
   });
   if(isSearching) return;
-  if(myVideos.length>0){ allVideos=myVideos; render(myVideos); }
+  if(myVideos.length>0){ allVideos=[...myVideos]; render(allVideos); setTimeout(loadTrending, 500); }
   else { setTimeout(loadTrending, 500); }
 }, (err)=>{ document.getElementById("loading").textContent="Error: "+err.message; setTimeout(loadTrending, 500); });
