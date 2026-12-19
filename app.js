@@ -9,6 +9,9 @@ let myVideos = [];
 let currentUser = null;
 let authMode = 'login';
 let isSearching = false;
+let ytNextPageToken = "";
+let isLoadingMore = false;
+let trendingLoaded = false;
 async function doSearch(){
   let q = document.getElementById("searchInput").value.trim();
   if(!q){ isSearching=false; render(myVideos.length?myVideos:allVideos); return; }
@@ -155,6 +158,7 @@ function render(list){
 }
 function openPlayer(index, list){
   let arr = list || allVideos; let v = arr[index]; allVideos = arr;
+  currentPlayingVideo=v;
   document.getElementById("pTitle").textContent=v.title||'';
   document.getElementById("pName").textContent=v.name||'';
   document.getElementById("pPlatform").textContent="Source: "+(v.platform||detectPlatform(v.url||''))+" • Playing inside Gmax";
@@ -172,12 +176,16 @@ function openPlayer(index, list){
 function closePlayer(){ document.getElementById("playerFrame").src=""; document.getElementById("player").style.display="none"; }
 function showFeed(){ closePlayer(); window.scrollTo(0,0); document.getElementById("searchInput").value=""; isSearching=false; render(myVideos.length?myVideos:allVideos); }
 async function loadTrending(){
+  if(trendingLoaded) return;
+  trendingLoaded = true;
   if(myVideos.length>0){ render(myVideos); return; }
   let mixed=[];
+  ytNextPageToken = "";
   try{
     if(YOUTUBE_API_KEY && YOUTUBE_API_KEY!=="YAHAN_APNI_YOUTUBE_API_KEY_DALO"){
       let r1 = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=12&regionCode=IN&key=${YOUTUBE_API_KEY}`);
       let d1 = await r1.json();
+      if(d1.nextPageToken) ytNextPageToken = d1.nextPageToken;
       if(d1.items) d1.items.forEach(item => mixed.push({title:item.snippet.title,name:item.snippet.channelTitle,platform:"YouTube",category:"Trending",url:"https://www.youtube.com/watch?v="+item.id,thumb:item.snippet.thumbnails.high.url}));
     }
   }catch(e){}
@@ -189,6 +197,36 @@ async function loadTrending(){
   if(mixed.length>0){ mixed.sort(()=>Math.random()-0.5); allVideos=mixed; render(mixed); }
   else { document.getElementById("loading").textContent="No videos yet. create a channel and upload."; }
 }
+async function loadMoreTrending(){
+  if(isLoadingMore || isSearching) return;
+  isLoadingMore = true;
+  document.getElementById("loading").style.display="block";
+  document.getElementById("loading").textContent="Loading more videos...";
+  try{
+    let url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=15&regionCode=IN&key=${YOUTUBE_API_KEY}` + (ytNextPageToken ? `&pageToken=${ytNextPageToken}` : "");
+    let r = await fetch(url);
+    let d = await r.json();
+    if(d.nextPageToken) ytNextPageToken = d.nextPageToken;
+    if(d.items){
+      d.items.forEach(item => {
+        let v = {title:item.snippet.title, name:item.snippet.channelTitle, platform:"YouTube", category:"Trending", url:"https://www.youtube.com/watch?v="+item.id, thumb:item.snippet.thumbnails.high.url};
+        allVideos.push(v);
+      });
+      render(allVideos);
+    }
+  }catch(e){}
+  isLoadingMore = false;
+  document.getElementById("loading").style.display="none";
+}
+window.addEventListener("scroll", ()=>{
+  if(window.innerHeight + window.scrollY >= document.body.scrollHeight - 500){
+    if(!isSearching) loadMoreTrending();
+  }
+});
+let currentPlayingVideo=null;
+function getGmaxLink(v){ let base=location.origin+location.pathname; let id=v.id||encodeURIComponent(v.url||''); return base+"?v="+encodeURIComponent(id); }
+function shareCurrentVideo(){ if(!currentPlayingVideo){ alert("Pehle video chalao"); return; } let link=getGmaxLink(currentPlayingVideo); let text=(currentPlayingVideo.title||'Video')+" - Gmax pe dekho 👇\n"+link; if(navigator.share){ navigator.share({title:"Gmax Video",text:text,url:link}).catch(()=>{}); } else { navigator.clipboard.writeText(link).then(()=>{ document.getElementById("shareMsg").textContent="Link copy ho gaya! Ab WhatsApp pe bhejo"; }); } }
+function copyGmaxLink(){ if(!currentPlayingVideo) return; let link=getGmaxLink(currentPlayingVideo); navigator.clipboard.writeText(link).then(()=>{ document.getElementById("shareMsg").textContent="Link copy ho gaya!"; }); }
 db.collection("videos").onSnapshot((snap)=>{
   myVideos=[];
   snap.forEach(doc=>{ let v=doc.data(); v.id=doc.id; if(v.status&&v.status.toLowerCase()==="draft") return; myVideos.push(v); });
