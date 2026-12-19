@@ -1,6 +1,6 @@
 // 🔒 SIRF YAHAN BADLAV KARO - Baaki file ko mat chhedo
 const GMAX_CONFIG = {
-  YOUTUBE_API_KEY: "YAHAN_APNI_YOUTUBE_API_KEY_DALO",
+  YOUTUBE_API_KEY: "AIzaSyDqtZrHVJSylcLbQ337bVG5ayu7mMtu6gM",
   FIREBASE: {
     apiKey: "AIzaSyBwZBONSzPoBoTRg8jR-EoTmAsmayVsl_0",
     authDomain: "gmax-5e8b8.firebaseapp.com",
