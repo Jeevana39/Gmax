@@ -77,14 +77,14 @@ auth.onAuthStateChanged(user=>{
   if(user){
     let nm=user.displayName?user.displayName.split(' ')[0]:(user.email?user.email.split('@')[0]:'You');
     area.innerHTML=`<div class="user-row" onclick="openAccount()"><img src="${user.photoURL||''}" onerror="this.style.display='none'"><span>${nm}</span></div>`;
-    document.getElementById("accInfo").innerHTML="Name: "+(user.displayName||nm)+"<br>Email: "+user.email;
+    document.getElementById("accInfo").innerHTML="Username: "+(user.displayName||nm)+"<br><span style='font-size:12px;color:#777'>Email sirf aapko dikhega, dusro ko nahi</span>";
     closeAuth();
   } else {
     area.innerHTML=`<button class="top-btn" onclick="openAuth()">Login</button>`;
     document.getElementById("accInfo").innerHTML="Not logged in.";
   }
 });
-function openAccount(){ if(!currentUser){ openAuth(); return; } document.getElementById("accountModal").style.display="flex"; }
+function openAccount(){ if(!currentUser){ openAuth(); return; } document.getElementById("accountModal").style.display="flex"; let box=document.getElementById("myVideoList"); let mine=myVideos.filter(v=>v.uid===currentUser.uid); if(!mine.length){ box.innerHTML="<p style='color:#aaa;font-size:13px'>Abhi koi video upload nahi ki.</p>"; return; } box.innerHTML=""; mine.forEach(v=>{ let d=document.createElement("div"); d.style.cssText="display:flex;gap:8px;background:#0a0a0a;padding:8px;border-radius:8px;margin-bottom:8px;cursor:pointer"; d.onclick=()=>{ closeAccount(); openPlayer(myVideos.indexOf(v), myVideos); }; d.innerHTML=`<img src="${getThumb(v)}" style="width:100px;border-radius:6px"><div><b style="font-size:13px">${v.title||''}</b><p style="color:#aaa;font-size:12px">${v.platform||''} • ${v.category||''}</p></div>`; box.appendChild(d); }); }
 function closeAccount(){ document.getElementById("accountModal").style.display="none"; }
 function openUpload(){ if(!currentUser){ alert("Pehle Login karo"); openAuth(); return; } document.getElementById("uploadModal").style.display="flex"; }
 function closeUpload(){ document.getElementById("uploadModal").style.display="none"; }
@@ -187,7 +187,7 @@ async function loadTrending(){
     if(d2.list) d2.list.forEach(v => mixed.push({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",category:"Trending",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url}));
   }catch(e){}
   if(mixed.length>0){ mixed.sort(()=>Math.random()-0.5); allVideos=mixed; render(mixed); }
-  else { document.getElementById("loading").textContent="No videos yet. Login karke upload karo."; }
+  else { document.getElementById("loading").textContent="No videos yet. create a channel and upload."; }
 }
 db.collection("videos").onSnapshot((snap)=>{
   myVideos=[];
