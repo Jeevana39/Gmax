@@ -58,3 +58,46 @@ async function accountSave(url){if(!me){openProfile();return alert("Pehle Gmail 
 function showLiked(){closeProfile();let s=myData.saved||[];let l=all.filter(v=>s.includes(v.url));if(!l.length)return alert("Abhi koi video Save nahi ki");render(l)}
 quickFav=function(url){accountSave(url)};
 showFav=function(){if(me){showLiked()}else{let f=getFavs();let l=all.filter(v=>f.includes(v.url));if(!l.length)return alert("Koi Favourite nahi");render(l)}};
+// ===== FULL WIDTH + REFRESH FIX =====
+let fixStyle=document.createElement("style");
+fixStyle.innerHTML=`
+.main{width:100%!important}
+.content{flex:1!important;min-width:0!important;width:100%!important}
+.grid{width:100%!important}
+.card{width:100%!important;max-width:100%!important}
+.thumb,.thumb img{width:100%!important}
+@media(max-width:800px){
+.sidebar{display:none!important}
+.grid{grid-template-columns:1fr!important;padding:0 10px 20px!important}
+#suggest{grid-template-columns:1fr!important}
+}`;
+document.head.appendChild(fixStyle);
+
+let refreshBtn=document.createElement("button");
+refreshBtn.className="chip";
+refreshBtn.textContent="🔄 Refresh";
+refreshBtn.style.background="#f00";
+refreshBtn.style.color="#fff";
+refreshBtn.onclick=refreshFeed;
+document.getElementById("chips").prepend(refreshBtn);
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+async function refreshFeed(){
+  document.getElementById("loading").style.display="block";
+  document.getElementById("loading").textContent="Nayi video la raha hu...";
+  document.querySelector(".content").scrollTop=0;
+  let catIds=[0,10,20,24,25,17,22,23,27,28];
+  let cat=catIds[Math.floor(Math.random()*catIds.length)];
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=${cat}&maxResults=30&key=${API_KEY}`);
+    let d=await r.json();
+    if(!d.items||!d.items.length)throw 0;
+    let yt=d.items.map(i=>({title:i.snippet.title,name:i.snippet.channelTitle,platform:"YouTube",category:"Trending",url:"https://www.youtube.com/watch?v="+i.id,thumb:i.snippet.thumbnails.high.url,duration:fmtDur(i.contentDetails.duration)}));
+    all=[...mine,...shuffle(yt)];
+  }catch(e){
+    all=shuffle([...all]);
+  }
+  render(all);
+}
+setTimeout(()=>{if(all.length>1)render([all[0],...shuffle(all.slice(1))])},1500);
