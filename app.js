@@ -191,3 +191,110 @@ function shareProfile(){
   else{navigator.clipboard.writeText(txt);alert("Profile link copy ho gaya ✅")}
 }
 document.getElementById("avatarBtn").onclick=openIG;
+// ===== INSTAGRAM EXACT PROFILE + SETTINGS + BOTTOM MENU =====
+let igTab="posts";
+function igGrid(){
+  if(igTab=="posts"){
+    if(!mine.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:70px">🎬</div><h2 style="margin:14px 0 6px">Create your first post</h2><p style="color:#aaa">Share your point of view.</p><button onclick="closeIG();openUp()" style="background:#0095f6;color:#fff;border:0;padding:10px 34px;border-radius:10px;font-weight:700;margin-top:18px;cursor:pointer">Create</button></div>`;
+    return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${mine.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
+  }
+  if(igTab=="saved"){
+    let l=all.filter(v=>(myData.saved||[]).includes(v.url));
+    if(!l.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">🔖</div><h2 style="margin:14px 0 6px">Saved</h2><p style="color:#aaa">Save ki hui video yahan dikhegi.</p></div>`;
+    return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${l.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
+  }
+  return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">👤</div><h2 style="margin:14px 0 6px">Photos and videos<br>of you</h2><p style="color:#aaa">When people tag you in photos and videos, they'll appear here.</p></div>`;
+}
+function setIgTab(t){igTab=t;openIG()}
+openIG=function(){
+  let u=me;
+  let name=u?(u.displayName||"Gmax User"):"Guest";
+  let uname=myData.username||"guest";
+  let bio=myData.bio||"Iterum me fingam !!";
+  let photo=u&&u.photoURL?u.photoURL:"https://placehold.co/150x150/333/fff?text=G";
+  igPage.innerHTML=`
+  <div style="display:flex;align-items:center;gap:10px;padding:12px 16px">
+    <span onclick="closeIG();openUp()" style="font-size:28px;cursor:pointer">+</span>
+    <b style="font-size:19px;margin:0 auto">🔒 ${uname} ⌄</b>
+    <span onclick="openSettings()" style="font-size:24px;cursor:pointer">☰</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:20px;padding:10px 16px">
+    <div style="position:relative;flex-shrink:0">
+      <div style="position:absolute;top:-26px;left:8px;background:#262626;color:#ccc;font-size:11px;padding:5px 9px;border-radius:12px;white-space:nowrap">🎵 Gmax Music</div>
+      <img src="${photo}" style="width:86px;height:86px;border-radius:50%;object-fit:cover;display:block">
+      <span onclick="closeIG();openProfile()" style="position:absolute;bottom:0;right:0;background:#0095f6;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #000;cursor:pointer;font-weight:700">+</span>
+    </div>
+    <div style="flex:1">
+      <b style="font-size:16px">${name}</b>
+      <div style="display:flex;gap:26px;margin-top:8px">
+        <div><b>${mine.length}</b><p style="color:#ccc;font-size:14px">posts</p></div>
+        <div><b>${myData.followers||0}</b><p style="color:#ccc;font-size:14px">followers</p></div>
+        <div><b>${myData.following||0}</b><p style="color:#ccc;font-size:14px">following</p></div>
+      </div>
+    </div>
+  </div>
+  <p style="padding:8px 16px 0;font-size:15px">${bio}</p>
+  <div style="display:flex;gap:8px;padding:12px 16px;align-items:center">
+    <span style="background:#1c1c1e;padding:7px 12px;border-radius:18px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">▶ All The Stars (From "Black Panther")</span>
+    <span style="border:1px solid #333;padding:6px 12px;border-radius:18px;font-size:13px;white-space:nowrap">+ Add</span>
+  </div>
+  <div style="display:flex;gap:7px;padding:0 16px 14px">
+    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Login karo"}</button>
+    <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
+    <button style="background:#262626;color:#fff;border:0;padding:9px 13px;border-radius:9px;cursor:pointer">👤+</button>
+  </div>
+  <div style="display:flex;border-top:1px solid #1c1c1e">
+    <div onclick="setIgTab('posts')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='posts'?'border-bottom:2px solid #fff':'color:#777'}">▦</div>
+    <div onclick="setIgTab('saved')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='saved'?'border-bottom:2px solid #fff':'color:#777'}">🔁</div>
+    <div onclick="setIgTab('tagged')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='tagged'?'border-bottom:2px solid #fff':'color:#777'}">👤</div>
+  </div>
+  <div style="padding-bottom:76px">${igGrid()}</div>`;
+  igPage.style.display="block";
+};
+let setPage=document.createElement("div");
+setPage.style.cssText="position:fixed;inset:0;background:#000;z-index:450;display:none;overflow-y:auto;color:#fff";
+document.body.appendChild(setPage);
+function setRow(icon,title,sub,fn){
+  return`<div onclick="${fn||''}" style="display:flex;align-items:center;gap:16px;padding:15px 18px;cursor:pointer">
+  <span style="font-size:22px;width:28px;text-align:center">${icon}</span>
+  <div style="flex:1"><p style="font-size:16px">${title}</p>${sub?`<p style="color:#888;font-size:13px">${sub}</p>`:""}</div>
+  <span style="color:#888;font-size:20px">›</span></div>`;
+}
+function openSettings(){
+  setPage.innerHTML=`
+  <div style="display:flex;align-items:center;gap:18px;padding:16px">
+    <span onclick="setPage.style.display='none'" style="font-size:24px;cursor:pointer">←</span>
+    <b style="font-size:20px">Settings and activity</b>
+  </div>
+  <div style="margin:4px 16px 14px;background:#1c1c1e;border-radius:12px;padding:12px 14px;color:#888">🔍 Search</div>
+  <p style="color:#888;padding:8px 18px;font-size:14px">Your account</p>
+  ${setRow("∞","Gmax Account","Password, security, personal details","closeSettings();openProfile()")}
+  <p style="color:#888;padding:16px 18px 4px;font-size:14px">How you use Gmax</p>
+  ${setRow("🔖","Saved","","closeSettings();setIgTab('saved')")}
+  ${setRow("🗄️","Archive","","alert('Archive jald aa raha hai')")}
+  ${setRow("📈","Your activity","","alert('Your activity jald aa raha hai')")}
+  ${setRow("🔔","Notifications","","alert('Notifications jald aa raha hai')")}
+  ${setRow("🕒","Time management","","alert('Time management jald aa raha hai')")}
+  <p style="color:#888;padding:16px 18px 4px;font-size:14px">Who can see your content</p>
+  ${setRow("🔒","Profile privacy","Private","alert('Profile abhi Private hai')")}
+  ${setRow("⭐","Close Friends","0","alert('Close Friends jald aa raha hai')")}
+  ${setRow("🚫","Blocked","0","alert('Koi Blocked nahi hai')")}
+  <div style="height:18px"></div>
+  ${setRow("🚪","Log out","","closeSettings();doLogout()")}
+  <div style="height:40px"></div>`;
+  setPage.style.display="block";
+}
+function closeSettings(){setPage.style.display="none"}
+// Neeche wala Instagram menu
+let bottomNav=document.createElement("div");
+bottomNav.style.cssText="position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #1c1c1e;display:flex;justify-content:space-around;align-items:center;padding:9px 0 calc(9px + env(safe-area-inset-bottom));z-index:350;font-size:24px";
+bottomNav.innerHTML=`
+<span onclick="closeIG();goHome()" style="cursor:pointer">🏠</span>
+<span onclick="showShorts()" style="cursor:pointer">▶️</span>
+<span onclick="openUp()" style="cursor:pointer">➕</span>
+<span onclick="closeIG();document.getElementById('q').focus()" style="cursor:pointer">🔍</span>
+<span onclick="openIG()" style="cursor:pointer">👤</span>`;
+document.body.appendChild(bottomNav);
+let navFix=document.createElement("style");
+navFix.innerHTML=".content{padding-bottom:70px!important}";
+document.head.appendChild(navFix);
