@@ -715,3 +715,45 @@ openCreateMenu=function(){
   <span style="font-size:28px">📷</span><div><b>Instagram Reel</b><p style="color:#888;font-size:13px">Reel ki link daalo, yahan chalegi</p></div></div>`;
   pageBox.appendChild(d);
 };
+// ===== REEL FAST PLAY =====
+["https://www.youtube.com","https://i.ytimg.com","https://www.instagram.com"].forEach(u=>{
+  let l=document.createElement("link");l.rel="preconnect";l.href=u;document.head.appendChild(l);
+});
+let fastBox=document.createElement("div");
+fastBox.style.cssText="position:fixed;inset:0;background:#000;z-index:500;display:none";
+document.body.appendChild(fastBox);
+function fastPlay(v){
+  cur=v;
+  let html="";
+  let yt=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+  let ig=(v.url||"").match(/\/(p|reel|reels)\/([\w-]+)/);
+  if(yt){
+    html=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+      style="width:100%;height:100%;border:0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>`;
+  }else if(ig){
+    html=`<iframe src="https://www.instagram.com/reel/${ig[2]}/embed/captioned"
+      style="width:100%;height:100%;border:0;background:#000" allowfullscreen scrolling="no"></iframe>`;
+  }else{
+    html=getEmbed(v);
+  }
+  fastBox.innerHTML=`
+  <span onclick="closeFast()" style="position:absolute;top:14px;left:16px;z-index:2;font-size:26px;color:#fff;cursor:pointer;text-shadow:0 1px 4px #000">←</span>
+  <div style="position:absolute;bottom:18px;left:14px;right:80px;z-index:2;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none">
+    <b>@${(v.name||"gmax").replace(/\s/g,"").toLowerCase()}</b>
+    <p style="font-size:14px;margin-top:4px">${v.title}</p>
+  </div>
+  <div style="position:absolute;right:12px;bottom:24px;z-index:2;text-align:center;font-size:26px;line-height:1.9;color:#fff">
+    <div onclick="quickFav('${v.url}')" style="cursor:pointer">🤍</div>
+    <div onclick="closeFast();play('${v.url}')" style="cursor:pointer">💬</div>
+    <div onclick="shareNow()" style="cursor:pointer">↗️</div>
+  </div>`+html;
+  fastBox.style.display="block";
+}
+function closeFast(){fastBox.style.display="none";fastBox.innerHTML=""}
+explorePlay=function(i){fastPlay(exploreList[i])};
+let oldPlay=play;
+play=function(url){
+  let v=all.find(x=>x.url==url);
+  if(v&&(v.platform=="Instagram"||url.includes("shorts")))return fastPlay(v);
+  oldPlay(url);
+};
