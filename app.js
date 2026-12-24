@@ -100,4 +100,4 @@ async function refreshFeed(){
   }
   render(all);
 }
-setTimeout(()=>{if(all.length>1)render([all[0],...shuffle(all.slice(1))])},1500);
+setTimeout(refreshFeed,800);
