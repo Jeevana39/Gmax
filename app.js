@@ -21,5 +21,40 @@ async function doSearch(){let q=document.getElementById("q").value.trim();if(!q)
 function openUp(){document.getElementById("upModal").style.display="flex"}function closeUp(){document.getElementById("upModal").style.display="none"}
 function saveUp(){let t=document.getElementById("uTitle").value.trim(),n=document.getElementById("uName").value.trim()||"My Channel",u=document.getElementById("uUrl").value.trim(),c=document.getElementById("uCat").value;if(!t||!u)return alert("Title aur Link bharo");let plat=detectPlatform(u);let v={title:t,name:n,platform:plat,category:c,url:u,thumb:document.getElementById("uThumb").value.trim()||getThumb(u,plat),duration:document.getElementById("uDur").value.trim()};mine.unshift(v);localStorage.setItem("gmax_mine",JSON.stringify(mine));all.unshift(v);closeUp();render(all);alert(plat+" video Publish ho gayi! 🚀")}
 function getFavs(){try{return JSON.parse(localStorage.getItem("gmax_fav")||"[]")}catch(e){return[]}}function quickFav(url){let f=getFavs();let i=f.indexOf(url);if(i>=0)f.splice(i,1);else f.push(url);localStorage.setItem("gmax_fav",JSON.stringify(f));alert(i>=0?"Hataya":"Save ho gaya ❤️")}function toggleFav(){if(cur)quickFav(cur.url)}function showFav(){let f=getFavs();let l=all.filter(v=>f.includes(v.url));if(!l.length)return alert("Koi Favourite nahi");render(l)}function showMy(){if(!mine.length)return alert("Tune abhi koi video upload nahi ki");render(mine)}function showShorts(){alert("Shorts jald aa raha hai")}
-function shareNow(){if(!cur)return;if(navigator.share)navigator.share({title:cur.title,url:cur.url});else copyLink()}function copyLink(){if(!cur)return;navigator.clipboard.writeText(cur.url);document.getElementById("msg").textContent="Link Copy ho gaya ✅"}
+function shareNow(){if(!cur)return;if(navigator.share)navigator.share({title:cur.title,url:cur.url});else copyLink()}function copyLink(){if(!cur)return;navigator.clipboard.writeText(cur.url);document.getElementById("msg").textContent="Link Copy ✅"}
 load();
+// ===== GMAX ACCOUNT: Gmail Login + Profile + Like/Save =====
+firebase.initializeApp(GMAX_CONFIG.FIREBASE);
+const auth=firebase.auth(), db=firebase.firestore();
+let me=null, myData={username:"",bio:"",liked:[],saved:[]};
+auth.onAuthStateChanged(async u=>{
+  me=u;let av=document.getElementById("avatarBtn");
+  if(u){
+    try{let doc=await db.collection("users").doc(u.uid).get();myData=doc.exists?doc.data():{username:"",bio:"",liked:[],saved:[]};if(!doc.exists)await db.collection("users").doc(u.uid).set(myData);}catch(e){}
+    av.innerHTML=u.photoURL?`<img src="${u.photoURL}" style="width:32px;height:32px;border-radius:50%">`:(u.displayName||"G")[0];
+    document.getElementById("pPhoto").src=u.photoURL||"";
+    document.getElementById("pDisp").textContent=u.displayName||"Gmax User";
+    document.getElementById("pUser").textContent=myData.username?"@"+myData.username+" • "+(myData.bio||""):u.email;
+    document.getElementById("inUser").value=myData.username||"";
+    document.getElementById("inBio").value=myData.bio||"";
+    document.getElementById("loginBtn").style.display="none";
+    document.getElementById("saveProfBtn").style.display="block";
+    document.getElementById("logoutBtn").style.display="block";
+  }else{
+    av.textContent="A";
+    document.getElementById("pDisp").textContent="Guest";
+    document.getElementById("pUser").textContent="Login karo, Like/Save account me rahega";
+    document.getElementById("loginBtn").style.display="block";
+    document.getElementById("saveProfBtn").style.display="none";
+    document.getElementById("logoutBtn").style.display="none";
+  }
+});
+function openProfile(){document.getElementById("profModal").style.display="flex"}
+function closeProfile(){document.getElementById("profModal").style.display="none"}
+async function doLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){alert("Login problem : "+e.message)}}
+async function doLogout(){await auth.signOut();closeProfile()}
+async function saveProfile(){if(!me)return alert("Pehle Login karo");let un=document.getElementById("inUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");let bio=document.getElementById("inBio").value.trim();await db.collection("users").doc(me.uid).set({username:un,bio:bio},{merge:true});myData.username=un;myData.bio=bio;document.getElementById("pUser").textContent="@"+un+" • "+bio;alert("Profile save ho gayi ✅")}
+async function accountSave(url){if(!me){openProfile();return alert("Pehle Gmail se Login karo, fir Save hoga")}let s=myData.saved||[];let i=s.indexOf(url);if(i>=0)s.splice(i,1);else s.push(url);myData.saved=s;await db.collection("users").doc(me.uid).set({saved:s,liked:s},{merge:true});alert(i>=0?"Hataya":"Account me Save ho gaya ❤️")}
+function showLiked(){closeProfile();let s=myData.saved||[];let l=all.filter(v=>s.includes(v.url));if(!l.length)return alert("Abhi koi video Save nahi ki");render(l)}
+quickFav=function(url){accountSave(url)};
+showFav=function(){if(me){showLiked()}else{let f=getFavs();let l=all.filter(v=>f.includes(v.url));if(!l.length)return alert("Koi Favourite nahi");render(l)}};
