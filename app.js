@@ -101,3 +101,37 @@ async function refreshFeed(){
   render(all);
 }
 setTimeout(refreshFeed,800);
+// ===== PULL TO REFRESH: upar se neeche kheenchne pe =====
+let pullBox=document.createElement("div");
+pullBox.textContent="⬇️ Chhodo, Refresh hoga";
+pullBox.style.cssText="position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#f00;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:500;display:none";
+document.body.appendChild(pullBox);
+
+let startY=0, pulling=false;
+let contentBox=document.querySelector(".content");
+
+contentBox.addEventListener("touchstart",e=>{
+  if(contentBox.scrollTop<=0){
+    startY=e.touches[0].clientY;
+    pulling=true;
+  }
+},{passive:true});
+
+contentBox.addEventListener("touchmove",e=>{
+  if(!pulling)return;
+  let diff=e.touches[0].clientY-startY;
+  if(diff>40 && contentBox.scrollTop<=0){
+    pullBox.style.display="block";
+    pullBox.textContent=diff>90?"🔄 Chhodo, Refresh hoga":"⬇️ Aur neeche kheenchho";
+  }
+},{passive:true});
+
+contentBox.addEventListener("touchend",e=>{
+  if(!pulling)return;
+  let diff=e.changedTouches[0].clientY-startY;
+  pullBox.style.display="none";
+  pulling=false;
+  if(diff>90 && contentBox.scrollTop<=0){
+    refreshFeed();
+  }
+});
