@@ -298,3 +298,308 @@ document.body.appendChild(bottomNav);
 let navFix=document.createElement("style");
 navFix.innerHTML=".content{padding-bottom:70px!important}";
 document.head.appendChild(navFix);
+// ===== INSTAGRAM HOME + STORY + REELS + CHAT + SEARCH =====
+let pageBox=document.createElement("div");
+pageBox.style.cssText="position:fixed;inset:0;background:#000;z-index:420;display:none;overflow-y:auto;color:#fff;padding-bottom:80px";
+document.body.appendChild(pageBox);
+function closePage(){pageBox.style.display="none";if(window.chatUnsub)chatUnsub()}
+function pageHead(t){return`<div style="display:flex;align-items:center;gap:16px;padding:15px 16px;position:sticky;top:0;background:#000;z-index:2"><span onclick="closePage()" style="font-size:24px;cursor:pointer">←</span><b style="font-size:19px">${t}</b></div>`}
+
+// --- Story wale gole Home ke upar ---
+let storyRow=document.createElement("div");
+storyRow.style.cssText="display:flex;gap:16px;padding:12px 14px;overflow-x:auto;white-space:nowrap";
+document.querySelector(".content").prepend(storyRow);
+async function loadStories(){
+  let myPhoto=me&&me.photoURL?me.photoURL:"https://placehold.co/100x100/333/fff?text=G";
+  let html=`<div onclick="openCreateMenu()" style="text-align:center;cursor:pointer;flex-shrink:0">
+    <div style="position:relative;width:66px;height:66px"><img src="${myPhoto}" style="width:66px;height:66px;border-radius:50%;object-fit:cover">
+    <span style="position:absolute;bottom:0;right:0;background:#0095f6;width:22px;height:22px;border-radius:50%;border:3px solid #000;display:flex;align-items:center;justify-content:center;font-weight:700">+</span></div>
+    <p style="font-size:12px;margin-top:5px">Your story</p></div>`;
+  try{
+    let snap=await db.collection("stories").orderBy("time","desc").limit(30).get();
+    let now=Date.now();
+    snap.forEach(d=>{
+      let s=d.data();
+      if(now-s.time>24*60*60*1000)return;
+      html+=`<div onclick="viewStory('${s.media}','${s.username||''}')" style="text-align:center;cursor:pointer;flex-shrink:0">
+      <div style="padding:3px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)">
+      <img src="${s.photo||s.media}" style="width:62px;height:62px;border-radius:50%;border:3px solid #000;object-fit:cover;display:block"></div>
+      <p style="font-size:12px;margin-top:5px;max-width:70px;overflow:hidden;text-overflow:ellipsis">${s.username||"user"}</p></div>`;
+    });
+  }catch(e){}
+  storyRow.innerHTML=html;
+}
+function viewStory(media,uname){
+  pageBox.innerHTML=pageHead("@"+uname)+
+  (media.includes(".mp4")?`<video src="${media}" controls autoplay style="width:100%;max-height:80vh"></video>`
+  :`<img src="${media}" style="width:100%;max-height:80vh;object-fit:contain">`);
+  pageBox.style.display="block";
+}
+setTimeout(loadStories,1500);
+
+// --- + wala menu: Post / Reel / Story ---
+function openCreateMenu(){
+  pageBox.innerHTML=pageHead("Create")+
+  [["🎬","Post / Video","Feed me dikhegi","closePage();openUp()"],
+   ["▶️","Reel / Short","Reels feed me dikhegi","closePage();openUp()"],
+   ["⭕","Story","24 ghante dikhegi, followers ko","addStory()"]]
+  .map(x=>`<div onclick="${x[3]}" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
+  <span style="font-size:28px">${x[0]}</span><div><b>${x[1]}</b><p style="color:#888;font-size:13px">${x[2]}</p></div></div>`).join("");
+  pageBox.style.display="block";
+}
+async function addStory(){
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let media=prompt("Story ki photo ya video (.mp4) ki link daalo");
+  if(!media)return;
+  await db.collection("stories").add({media:media,photo:me.photoURL||"",username:myData.username||me.displayName,uid:me.uid,time:Date.now()});
+  closePage();loadStories();alert("Story lag gayi ⭕");
+}
+
+// --- Post sabko dikhe, isliye Firestore me bhi save ---
+let oldSaveUp=saveUp;
+saveUp=async function(){
+  oldSaveUp();
+  if(me&&mine[0]){
+    try{await db.collection("posts").add({...mine[0],uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
+  }
+};
+async function loadPosts(){
+  try{
+    let snap=await db.collection("posts").orderBy("time","desc").limit(30).get();
+    let posts=[];snap.forEach(d=>posts.push(d.data()));
+    if(posts.length){all=[...posts,...all.filter(v=>!posts.find(p=>p.url==v.url))];render(all)}
+  }catch(e){}
+}
+setTimeout(loadPosts,2000);
+
+// --- 2. Reels feed ---
+function openReels(){
+  let list=all.length?all:[];
+  pageBox.innerHTML=pageHead("Reels")+
+  `<div style="scroll-snap-type:y mandatory;height:calc(100vh - 130px);overflow-y:auto">`+
+  list.map((v,i)=>`<div style="scroll-snap-align:start;height:calc(100vh - 130px);position:relative;background:#111">
+    <img src="${v.thumb}" onclick="this.outerHTML=getEmbed(all[${i}])" style="width:100%;height:100%;object-fit:cover;cursor:pointer">
+    <div style="position:absolute;bottom:16px;left:14px;right:70px;text-shadow:0 1px 4px #000">
+      <b>@${(v.name||"gmax").replace(/\s/g,"").toLowerCase()}</b>
+      <p style="font-size:14px;margin-top:5px">${v.title}</p>
+      <p style="font-size:13px">🎵 ${v.platform} • Original audio</p>
+    </div>
+    <div style="position:absolute;right:12px;bottom:20px;text-align:center;font-size:26px;line-height:1.9">
+      <div onclick="quickFav('${v.url}')" style="cursor:pointer">🤍</div>
+      <div style="cursor:pointer">💬</div>
+      <div onclick="cur=all[${i}];shareNow()" style="cursor:pointer">↗️</div>
+      <div onclick="quickFav('${v.url}')" style="cursor:pointer">🔖</div>
+    </div>
+  </div>`).join("")+`</div>`;
+  pageBox.style.display="block";
+}
+
+// --- 3. Chat ---
+async function openChat(){
+  if(!me){openProfile();return alert("Chat ke liye pehle Login karo")}
+  pageBox.innerHTML=pageHead("Messages")+"<p style='padding:16px;color:#888'>User la raha hu...</p>";
+  pageBox.style.display="block";
+  let snap=await db.collection("users").limit(50).get();
+  let html=pageHead("Messages");
+  let found=false;
+  snap.forEach(d=>{
+    if(d.id==me.uid)return;
+    let u=d.data();found=true;
+    html+=`<div onclick="openChatWith('${d.id}','${u.username||'user'}')" style="display:flex;gap:14px;align-items:center;padding:13px 16px;cursor:pointer">
+    <img src="${u.photo||'https://placehold.co/100x100/333/fff?text=G'}" style="width:52px;height:52px;border-radius:50%;object-fit:cover">
+    <div><b>${u.username?"@"+u.username:"Gmax User"}</b><p style="color:#888;font-size:13px">${u.bio||"Message bhejo"}</p></div></div>`;
+  });
+  if(!found)html+="<p style='padding:20px;color:#888'>Abhi koi dusra user nahi hai. Dosto ko site bhej, wo Login karenge to yahan dikhenge.</p>";
+  pageBox.innerHTML=html;
+}
+function openChatWith(uid,uname){
+  let chatId=[me.uid,uid].sort().join("_");
+  pageBox.innerHTML=pageHead("@"+uname)+
+  `<div id="chatMsgs" style="padding:14px 14px 90px;display:flex;flex-direction:column;gap:8px"></div>
+   <div style="position:fixed;bottom:72px;left:0;right:0;display:flex;gap:8px;padding:10px;background:#000">
+   <input id="chatIn" placeholder="Message..." style="flex:1;background:#1c1c1e;border:1px solid #333;color:#fff;padding:12px 16px;border-radius:24px;outline:none">
+   <button onclick="sendMsg('${chatId}')" style="background:#0095f6;color:#fff;border:0;padding:0 20px;border-radius:24px;font-weight:700;cursor:pointer">Send</button></div>`;
+  pageBox.style.display="block";
+  if(window.chatUnsub)chatUnsub();
+  window.chatUnsub=db.collection("chats").doc(chatId).collection("msgs").orderBy("time")
+  .onSnapshot(snap=>{
+    let box=document.getElementById("chatMsgs");if(!box)return;
+    box.innerHTML="";
+    snap.forEach(d=>{
+      let m=d.data(),mineMsg=m.from==me.uid;
+      box.innerHTML+=`<div style="align-self:${mineMsg?'flex-end':'flex-start'};background:${mineMsg?'#0095f6':'#262626'};padding:9px 14px;border-radius:18px;max-width:75%">${m.text}</div>`;
+    });
+    pageBox.scrollTop=pageBox.scrollHeight;
+  });
+}
+async function sendMsg(chatId){
+  let inp=document.getElementById("chatIn"),text=inp.value.trim();
+  if(!text)return;inp.value="";
+  await db.collection("chats").doc(chatId).collection("msgs").add({text:text,from:me.uid,time:Date.now()});
+}
+
+// --- 4. Search: user ID + video ---
+function openSearch(){
+  pageBox.innerHTML=pageHead("Search")+
+  `<div style="padding:0 16px"><input id="igSearch" placeholder="🔍 User ki ID ya video dhoondho"
+   style="width:100%;background:#1c1c1e;border:0;color:#fff;padding:13px 16px;border-radius:12px;outline:none;font-size:15px"
+   oninput="doIgSearch(this.value)"></div><div id="igResults" style="padding:14px 0"></div>`;
+  pageBox.style.display="block";
+  setTimeout(()=>document.getElementById("igSearch").focus(),200);
+}
+async function doIgSearch(q){
+  q=q.trim().toLowerCase();let box=document.getElementById("igResults");
+  if(!q){box.innerHTML="";return}
+  let html="";
+  try{
+    let snap=await db.collection("users").limit(50).get();
+    snap.forEach(d=>{
+      let u=d.data();
+      if(u.username&&u.username.toLowerCase().includes(q)){
+        html+=`<div style="display:flex;gap:14px;align-items:center;padding:11px 16px">
+        <img src="${u.photo||'https://placehold.co/100x100/333/fff?text=G'}" style="width:50px;height:50px;border-radius:50%;object-fit:cover">
+        <div style="flex:1"><b>@${u.username}</b><p style="color:#888;font-size:13px">${u.bio||""}</p></div>
+        <button onclick="followUser('${d.id}',this)" style="background:#0095f6;color:#fff;border:0;padding:8px 18px;border-radius:9px;font-weight:700;cursor:pointer">Follow</button></div>`;
+      }
+    });
+  }catch(e){}
+  let vids=all.filter(v=>(v.title||"").toLowerCase().includes(q)||(v.name||"").toLowerCase().includes(q));
+  if(vids.length)html+=`<p style="padding:14px 16px 6px;color:#888">Videos</p>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">
+  ${vids.map(v=>`<img src="${v.thumb}" onclick="closePage();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
+  box.innerHTML=html||"<p style='padding:20px;color:#888'>Kuch nahi mila</p>";
+}
+async function followUser(uid,btn){
+  if(!me)return alert("Pehle Login karo");
+  btn.textContent="Following";btn.style.background="#262626";
+  let f=myData.followingList||[];
+  if(!f.includes(uid))f.push(uid);
+  myData.followingList=f;myData.following=f.length;
+  await db.collection("users").doc(me.uid).set({followingList:f,following:f.length},{merge:true});
+}
+
+// --- Neeche ke 5 option tere order me ---
+bottomNav.innerHTML=`
+<span onclick="closePage();closeIG();goHome()" style="cursor:pointer">🏠</span>
+<span onclick="openReels()" style="cursor:pointer">▶️</span>
+<span onclick="openChat()" style="cursor:pointer">💬</span>
+<span onclick="openSearch()" style="cursor:pointer">🔍</span>
+<span onclick="closePage();openIG()" style="cursor:pointer">👤</span>`;
+document.querySelector(".uploadBtn").textContent="+";
+document.querySelector(".uploadBtn").onclick=openCreateMenu;
+document.querySelector(".uploadBtn").style.cssText="background:transparent;font-size:28px;padding:0 6px";
+// ===== INSTAGRAM EXPLORE SEARCH =====
+let exploreList=[];
+async function loadExplore(){
+  exploreList=[...all];
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=short&maxResults=24&regionCode=IN&q=${encodeURIComponent("trending shorts india")}&key=${API_KEY}`);
+    let d=await r.json();
+    if(d.items)d.items.forEach(it=>exploreList.push({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}));
+  }catch(e){}
+  try{
+    let r=await fetch(`https://api.dailymotion.com/videos?fields=id,title,channel.name,thumbnail_720_url,views_total&limit=12&sort=visited`);
+    let d=await r.json();
+    if(d.list)d.list.forEach(v=>exploreList.push({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url,views:v.views_total}));
+  }catch(e){}
+  exploreList=shuffle(exploreList);
+  let box=document.getElementById("igResults");
+  if(box)box.innerHTML=exploreGrid(exploreList);
+}
+function fmtViews(n){
+  if(!n)return"";
+  if(n>=1000000)return"👁 "+(n/1000000).toFixed(1)+"M";
+  if(n>=1000)return"👁 "+Math.round(n/1000)+"K";
+  return"👁 "+n;
+}
+function exploreGrid(list){
+  return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">`+
+  list.map((v,i)=>`<div onclick="explorePlay(${i})" style="position:relative;cursor:pointer">
+    <img src="${v.thumb}" style="width:100%;aspect-ratio:3/4.2;object-fit:cover;display:block;background:#222">
+    <span style="position:absolute;top:6px;right:6px;font-size:14px;text-shadow:0 1px 3px #000">${v.platform=="YouTube"?"▶️":"🎬"}</span>
+    <span style="position:absolute;bottom:7px;left:7px;font-size:13px;font-weight:700;text-shadow:0 1px 4px #000">${fmtViews(v.views)}</span>
+  </div>`).join("")+`</div>`;
+}
+function explorePlay(i){
+  let v=exploreList[i];
+  if(!all.find(x=>x.url==v.url))all.unshift(v);
+  closePage();play(v.url);
+}
+openSearch=function(){
+  pageBox.innerHTML=`
+  <div style="display:flex;gap:12px;align-items:center;padding:14px 14px 10px;position:sticky;top:0;background:#000;z-index:2">
+    <span onclick="closePage()" style="font-size:24px;cursor:pointer">←</span>
+    <input id="igSearch" placeholder="🔍 Search"
+      style="flex:1;background:#262626;border:0;color:#fff;padding:12px 16px;border-radius:24px;outline:none;font-size:15px"
+      onkeydown="if(event.key==='Enter')doIgSearch(this.value)">
+    <span style="font-size:22px">🔖</span>
+  </div>
+  <div id="igResults"><p style="padding:20px;color:#888;text-align:center">Video la raha hu...</p></div>`;
+  pageBox.style.display="block";
+  if(exploreList.length)document.getElementById("igResults").innerHTML=exploreGrid(exploreList);
+  loadExplore();
+};
+doIgSearch=async function(q){
+  q=q.trim();let box=document.getElementById("igResults");
+  if(!q){box.innerHTML=exploreGrid(exploreList);return}
+  box.innerHTML="<p style='padding:20px;color:#888;text-align:center'>Dhoondh raha hu...</p>";
+  let html="",results=[];
+  // 1. Gmax account
+  try{
+    let snap=await db.collection("users").limit(50).get();
+    snap.forEach(d=>{
+      let u=d.data();
+      if(u.username&&u.username.toLowerCase().includes(q.toLowerCase())){
+        html+=`<div style="display:flex;gap:14px;align-items:center;padding:11px 16px">
+        <div style="padding:2px;border-radius:50%;background:linear-gradient(45deg,#feda75,#d62976,#962fbf)">
+        <img src="${u.photo||'https://placehold.co/100x100/333/fff?text=G'}" style="width:50px;height:50px;border-radius:50%;border:2px solid #000;object-fit:cover;display:block"></div>
+        <div style="flex:1"><b>@${u.username}</b> <span style="background:#f00;font-size:10px;padding:2px 6px;border-radius:4px">GMAX</span>
+        <p style="color:#888;font-size:13px">${u.bio||""}</p></div>
+        <button onclick="followUser('${d.id}',this)" style="background:#0095f6;color:#fff;border:0;padding:8px 18px;border-radius:9px;font-weight:700;cursor:pointer">Follow</button></div>`;
+      }
+    });
+  }catch(e){}
+  // 2. YouTube channel profile
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=3&q=${encodeURIComponent(q)}&key=${API_KEY}`);
+    let d=await r.json();
+    if(d.items)d.items.forEach(it=>{
+      html+=`<div onclick="ytChannel('${it.id.channelId}','${it.snippet.title.replace(/'/g,"")}')" style="display:flex;gap:14px;align-items:center;padding:11px 16px;cursor:pointer">
+      <img src="${it.snippet.thumbnails.high.url}" style="width:54px;height:54px;border-radius:50%;object-fit:cover">
+      <div style="flex:1"><b>${it.snippet.title}</b> <span style="background:#f00;font-size:10px;padding:2px 6px;border-radius:4px">YouTube</span>
+      <p style="color:#888;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px">${it.snippet.description||"YouTube channel"}</p></div>
+      <span style="color:#888;font-size:20px">›</span></div>`;
+    });
+  }catch(e){}
+  // 3. Instagram profile card
+  let igName=q.toLowerCase().replace(/[^a-z0-9_.]/g,"");
+  if(igName)html+=`<a href="https://www.instagram.com/${igName}/" target="_blank" style="display:flex;gap:14px;align-items:center;padding:11px 16px;color:#fff;text-decoration:none">
+    <div style="width:54px;height:54px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf);display:flex;align-items:center;justify-content:center;font-size:26px">📷</div>
+    <div style="flex:1"><b>@${igName}</b> <span style="background:#d62976;font-size:10px;padding:2px 6px;border-radius:4px">Instagram</span>
+    <p style="color:#888;font-size:13px">Instagram pe profile kholo</p></div>
+    <span style="color:#888;font-size:20px">›</span></a>`;
+  // 4. Video: YouTube + Dailymotion
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=18&q=${encodeURIComponent(q)}&key=${API_KEY}`);
+    let d=await r.json();
+    if(d.items)d.items.forEach(it=>results.push({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}));
+  }catch(e){}
+  try{
+    let r=await fetch(`https://api.dailymotion.com/videos?fields=id,title,channel.name,thumbnail_720_url,views_total&limit=9&search=${encodeURIComponent(q)}`);
+    let d=await r.json();
+    if(d.list)d.list.forEach(v=>results.push({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url,views:v.views_total}));
+  }catch(e){}
+  exploreList=results;
+  html+=`<p style="padding:16px 16px 8px;color:#888">Videos</p>`+exploreGrid(results);
+  box.innerHTML=html;
+};
+async function ytChannel(channelId,title){
+  let box=document.getElementById("igResults");
+  box.innerHTML="<p style='padding:20px;color:#888;text-align:center'>"+title+" ki video la raha hu...</p>";
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=24&channelId=${channelId}&key=${API_KEY}`);
+    let d=await r.json();
+    exploreList=d.items.map(it=>({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}));
+    box.innerHTML=`<p style="padding:6px 16px 10px"><b>${title}</b> <span style="color:#888">• YouTube</span></p>`+exploreGrid(exploreList);
+  }catch(e){box.innerHTML="<p style='padding:20px;color:#888'>Video nahi mili</p>"}
+}
