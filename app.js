@@ -831,3 +831,35 @@ openReels=function(){
   },{root:document.getElementById("reelFeed"),threshold:[0.6]});
   document.querySelectorAll(".reelItem").forEach(el=>obs.observe(el));
 };
+// ===== SEEDHI VIDEO LINK PLAYER =====
+let oldEmbed5=getEmbed;
+getEmbed=function(v){
+  if(v.platform=="Stream"){
+    return`<video src="${v.url}" controls autoplay playsinline
+      style="width:100%;max-height:75vh;background:#000" preload="metadata"></video>
+    <p style="text-align:center;color:#888;font-size:13px;padding:10px">Aage-peeche karne ke liye neeche wali patti khiskao</p>`;
+  }
+  return oldEmbed5(v);
+};
+async function addStream(){
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let link=prompt("Seedhi video link daalo\n(Jiske aakhir me .mp4 ho)");
+  if(!link)return;
+  if(!link.includes(".mp4"))return alert("Ye seedhi video link nahi hai.\nAakhir me .mp4 hona chahiye.");
+  let title=prompt("Movie ka naam?")||"Movie";
+  let v={title:title,name:myData.username||"Gmax",platform:"Stream",url:link,
+    thumb:"https://cdn-icons-png.flaticon.com/512/1179/1179069.png",cat:"Movie"};
+  mine.unshift(v);saveMine();
+  all.unshift(v);render(all);
+  try{await db.collection("posts").add({...v,uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
+  closePage();
+  alert("Movie lag gayi 🎬");
+}
+let oldCreateMenu4=openCreateMenu;
+openCreateMenu=function(){
+  oldCreateMenu4();
+  let d=document.createElement("div");
+  d.innerHTML=`<div onclick="addStream()" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
+  <span style="font-size:28px">🎞️</span><div><b>Seedhi Video Link</b><p style="color:#888;font-size:13px">.mp4 wali link daalo, movie chalegi</p></div></div>`;
+  pageBox.appendChild(d);
+};
