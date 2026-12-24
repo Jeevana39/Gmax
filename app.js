@@ -649,3 +649,69 @@ header{display:none!important}
 .sidebar{top:56px!important}
 }`;
 document.head.appendChild(topFix);
+// ===== EXPLORE INSTAGRAM JAISA =====
+function vertThumb(v){
+  let m=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+  if(m)return "https://i.ytimg.com/vi/"+m[1]+"/oardefault.jpg";
+  return smallThumb(v.thumb);
+}
+exploreGrid=function(list){
+  return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">`+
+  list.map((v,i)=>`<div onclick="explorePlay(${i})" style="position:relative;cursor:pointer;background:#1a1a1a">
+    <img src="${vertThumb(v)}" loading="lazy" decoding="async"
+      onerror="this.onerror=null;this.src='${smallThumb(v.thumb)}'"
+      style="width:100%;aspect-ratio:3/4.4;object-fit:cover;object-position:center;display:block">
+    <svg style="position:absolute;top:7px;right:7px;width:17px;height:17px;filter:drop-shadow(0 1px 3px #000)" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+    ${v.views?`<span style="position:absolute;bottom:7px;left:7px;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000">${fmtViews(v.views)}</span>`:""}
+  </div>`).join("")+`</div>`;
+};
+loadExplore=async function(){
+  exploreList=all.filter(v=>v.platform=="YouTube");
+  let box=document.getElementById("igResults");
+  if(box&&exploreList.length)box.innerHTML=exploreGrid(exploreList);
+  try{
+    let qs=["hindi comedy shorts","funny reels hindi","trending shorts india hindi"];
+    let q=qs[Math.floor(Math.random()*qs.length)];
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=short&maxResults=30&regionCode=IN&relevanceLanguage=hi&q=${encodeURIComponent(q)}&key=${API_KEY}`);
+    let d=await r.json();
+    if(d.items){
+      let fresh=d.items.map(it=>({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}));
+      exploreList=shuffle([...fresh,...exploreList]);
+    }
+  }catch(e){}
+  box=document.getElementById("igResults");
+  if(box)box.innerHTML=exploreGrid(exploreList);
+};
+// ===== INSTAGRAM REEL LINK SE =====
+let oldEmbed=getEmbed;
+getEmbed=function(v){
+  if(v.platform=="Instagram"){
+    let m=v.url.match(/\/(p|reel|reels)\/([\w-]+)/);
+    if(m)return`<iframe src="https://www.instagram.com/reel/${m[2]}/embed" style="width:100%;height:78vh;border:0;background:#000" allowfullscreen scrolling="no"></iframe>`;
+  }
+  return oldEmbed(v);
+};
+async function addIgReel(){
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let link=prompt("Instagram Reel ki link daalo\n(Instagram me Reel khol, Share dabaa, Copy link kar)");
+  if(!link)return;
+  let m=link.match(/\/(p|reel|reels)\/([\w-]+)/);
+  if(!m)return alert("Ye Instagram Reel ki link nahi lag rahi");
+  let title=prompt("Is reel ka naam kya rakhe?")||"Instagram Reel";
+  let v={title:title,name:myData.username||me.displayName||"Gmax User",platform:"Instagram",
+    url:"https://www.instagram.com/reel/"+m[2]+"/",
+    thumb:"https://www.instagram.com/p/"+m[2]+"/media/?size=l",cat:"Shorts"};
+  mine.unshift(v);saveMine();
+  all.unshift(v);render(all);
+  try{await db.collection("posts").add({...v,uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
+  closePage();
+  alert("Reel lag gayi 📷 Sabko dikhegi");
+}
+let oldCreateMenu=openCreateMenu;
+openCreateMenu=function(){
+  oldCreateMenu();
+  let d=document.createElement("div");
+  d.innerHTML=`<div onclick="addIgReel()" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
+  <span style="font-size:28px">📷</span><div><b>Instagram Reel</b><p style="color:#888;font-size:13px">Reel ki link daalo, yahan chalegi</p></div></div>`;
+  pageBox.appendChild(d);
+};
