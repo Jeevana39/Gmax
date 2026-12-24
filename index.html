@@ -1,118 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gmax</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
-body{background:#0a0a0a;color:#fff;padding-bottom:78px}
-header{position:sticky;top:0;z-index:10;background:#0a0a0a;border-bottom:1px solid #222;padding:10px 12px}
-.top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.logo{font-size:24px;font-weight:900} .logo span{color:#00ff66}
-.top-btn{background:#1a1a1a;border:1px solid #333;color:#fff;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13px}
-.search-box{display:flex;gap:8px}
-.search-box input{flex:1;padding:11px 14px;border-radius:20px;border:1px solid #333;background:#1a1a1a;color:#fff;font-size:14px;outline:none}
-.search-box button{background:#00ff66;border:0;color:#000;padding:11px 16px;border-radius:20px;font-weight:700;cursor:pointer}
-#feed{padding:10px}
-.video-card{background:#161616;border-radius:14px;overflow:hidden;margin-bottom:15px;cursor:pointer;border:1px solid #222}
-.video-card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#222;display:block}
-.video-info{padding:12px}
-.video-info h3{font-size:16px;line-height:1.3}
-.video-info p{font-size:13px;color:#aaa;margin-top:4px}
-.badge{display:inline-block;background:#00ff66;color:#000;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px}
-.badge-dm{background:#00aaff;color:#fff}
-#player{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column}
-#playerFrame{width:100%;height:100%;border:0;background:#000}
-.player-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
-.player-block{position:absolute;z-index:5;background:transparent}
-.player-info{padding:12px}
-.close-btn{background:#00ff66;color:#000;border:0;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;margin:10px;align-self:flex-start}
-#upNext{padding:10px;overflow-y:auto}
-.up-item{display:flex;gap:10px;background:#161616;padding:8px;border-radius:10px;margin-bottom:10px;cursor:pointer}
-.up-item img{width:140px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222}
-.up-item b{font-size:14px;line-height:1.3;display:block}
-nav{position:fixed;bottom:0;left:0;right:0;background:#0a0a0a;display:flex;justify-content:space-around;align-items:center;padding:8px 0 10px;border-top:1px solid #222;z-index:50}
-nav button{background:none;border:0;color:#fff;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button span{font-size:20px}
-nav button.active{color:#00ff66;font-weight:700}
-nav .center-btn{background:#00ff66;color:#000;width:52px;height:52px;border-radius:50%;font-size:26px;margin-top:-28px;border:3px solid #0a0a0a;box-shadow:0 0 12px rgba(0,255,102,.5);display:flex;align-items:center;justify-content:center}
-#loading{text-align:center;padding:30px;color:#aaa;font-size:16px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:none;align-items:center;justify-content:center;padding:15px;overflow-y:auto}
-.modal-box{background:#161616;width:100%;max-width:420px;padding:20px;border-radius:14px;border:1px solid #333;margin:auto}
-.modal-box h2{margin-bottom:12px}
-.modal-box input{width:100%;padding:12px;margin-bottom:10px;border-radius:8px;border:1px solid #333;background:#0a0a0a;color:#fff;font-size:14px}
-.btn{width:100%;padding:12px;border:0;border-radius:8px;font-size:15px;cursor:pointer;font-weight:700}
-.btn-green{background:#00ff66;color:#000} .btn-white{background:#fff;color:#000} .btn-gray{background:#333;color:#fff;margin-top:8px}
-.divider{text-align:center;color:#777;font-size:12px;margin:12px 0}
-.user-row{display:flex;align-items:center;gap:8px}
-.user-row img{width:28px;height:28px;border-radius:50%;background:#333}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;padding:10px;border:0;border-radius:8px;cursor:pointer;background:#222;color:#fff}
-.tabs button.active{background:#00ff66;color:#000;font-weight:700}
-</style>
-</head>
-<body>
-<header>
-<div class="top-row"><div class="logo">G<span>max</span></div><div id="authArea"><button class="top-btn" onclick="openAuth()">Login</button></div></div>
-<div class="search-box"><input id="searchInput" placeholder="Search any video - YouTube, Dailymotion..." oninput="doSearch()"><button onclick="doSearch()">🔍</button></div>
-</header>
-<div id="feed"><div id="loading">Loading Trending...</div><div id="list"></div></div>
-<div id="player">
-<button class="close-btn" onclick="closePlayer()">← Back</button>
-<div class="player-wrap">
-<iframe id="playerFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-<!-- Upar Title + Channel Logo Block -->
-<div class="player-block" style="left:0;top:0;width:100%;height:65px"></div>
-<!-- Neeche YouTube Logo Block -->
-<div class="player-block" style="right:0;bottom:0;width:180px;height:60px"></div>
-<!-- Neeche Left Thumbnail / Link Block -->
-<div class="player-block" style="left:0;bottom:0;width:190px;height:60px"></div>
-<!-- Right Side Settings Block thoda sa -->
-<div class="player-block" style="right:0;top:0;width:160px;height:65px"></div>
-</div>
-<div class="player-info"><h3 id="pTitle"></h3><p id="pName"></p><p id="pPlatform" style="color:#00ff66;font-size:12px;margin-top:4px"></p><div style="display:flex;gap:8px;margin-top:10px"><button onclick="shareCurrentVideo()" style="flex:1;background:#00ff66;border:0;padding:10px;border-radius:8px;font-weight:700;cursor:pointer">📤 Share This Video</button><button onclick="copyGmaxLink()" style="flex:1;background:#222;color:#fff;border:1px solid #333;padding:10px;border-radius:8px;cursor:pointer">🔗 Copy Link</button></div><p id="shareMsg" style="font-size:12px;color:#00ff66;margin-top:6px"></p></div>
-<h3 style="padding:0 10px">Up Next</h3><div id="upNext"></div>
-</div>
-<div class="modal" id="authModal"><div class="modal-box">
-<h2 id="authTitle">Login to Gmax</h2>
-<div class="tabs"><button id="tabLogin" class="active" onclick="switchAuth('login')">Login</button><button id="tabSignup" onclick="switchAuth('signup')">New Account</button></div>
-<button class="btn btn-white" onclick="googleLogin()">🔍 Continue with Google</button>
-<div class="divider">OR WITH EMAIL</div>
-<div id="signupFields" style="display:none"><input id="aName" placeholder="Username / Full Name"></div>
-<input id="aEmail" type="email" placeholder="Email">
-<input id="aPass" type="password" placeholder="Password - min 6 characters">
-<p id="authMsg" style="font-size:13px;color:#ff7777;margin-bottom:8px"></p>
-<button class="btn btn-green" id="authBtn" onclick="emailAuth()">Login</button>
-<button class="btn btn-gray" onclick="closeAuth()">Cancel</button>
-</div></div>
-<div class="modal" id="uploadModal"><div class="modal-box">
-<h2>Upload Video</h2>
-<input id="vTitle" placeholder="Video Title">
-<input id="vUrl" placeholder="Paste Link - YouTube / Facebook / Dailymotion / Rumble / Vimeo">
-<input id="vCategory" placeholder="Category - Gaming / Funny / Vlog">
-<p id="uploadMsg" style="font-size:13px;color:#aaa;margin-bottom:8px"></p>
-<button class="btn btn-green" onclick="uploadVideo()">Upload Now</button>
-<button class="btn btn-gray" onclick="closeUpload()">Cancel</button>
-</div></div>
-<div class="modal" id="accountModal"><div class="modal-box">
-<h2>My Account</h2>
-<p id="accInfo" style="color:#aaa;font-size:14px;line-height:1.6;margin-bottom:12px"></p>
-<h3 style="margin:12px 0 8px">Your Videos</h3>
-<div id="myVideoList" style="max-height:250px;overflow-y:auto"></div>
-<button class="btn btn-green" onclick="logout()">Logout</button>
-<button class="btn btn-gray" onclick="closeAccount()">Close</button>
-</div></div>
-<nav>
-<button class="active" onclick="showFeed()"><span>🏠</span>Home</button>
-<button onclick="openUpload()"><span class="center-btn">+</span>Upload</button>
-<button onclick="openAccount()"><span>👤</span>You</button>
-<button onclick="openAccount()"><span>⚙️</span>Account</button>
-</nav>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gmax</title><style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Roboto,Arial}body{background:#0f0f0f;color:#fff;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;background:#0f0f0f;flex-shrink:0}
+.menu{font-size:20px;cursor:pointer}.logo{font-size:20px;font-weight:900;display:flex;align-items:center;gap:4px;cursor:pointer}.logo b{color:#ff0000;font-size:24px}.logo sup{font-size:10px;color:#aaa;font-weight:400;margin-top:-10px}
+.search{flex:1;display:flex;justify-content:center;max-width:650px;margin:0 auto;width:100%}.search input{flex:1;background:#121212;border:1px solid #303030;border-radius:40px 0 0 40px;padding:0 16px;color:#fff;outline:none;height:40px;font-size:16px}.search button{background:#222;border:1px solid #303030;border-left:0;border-radius:0 40px 40px 0;padding:0 20px;color:#fff;cursor:pointer}.mic{width:40px;height:40px;border-radius:50%;background:#222;border:0;color:#fff;margin-left:10px;cursor:pointer}
+.right{display:flex;gap:8px;align-items:center}.iconBtn{width:40px;height:40px;border-radius:50%;background:#222;border:0;color:#fff;cursor:pointer}.uploadBtn{background:#222;color:#fff;border:0;padding:8px 14px;border-radius:20px;cursor:pointer}.avatar{width:32px;height:32px;border-radius:50%;background:#ff0000;display:flex;align-items:center;justify-content:center;font-weight:700}
+.main{display:flex;flex:1;overflow:hidden}.sidebar{width:240px;background:#0f0f0f;overflow-y:auto;padding:12px;flex-shrink:0}.sidebar a{display:flex;gap:20px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px}.sidebar a:hover,.sidebar a.active{background:#272727}.sidebar hr{border:0;border-top:1px solid #272727;margin:12px 0}.sidebar h4{padding:8px 12px;font-size:14px}
+.content{flex:1;overflow-y:auto}.chips{display:flex;gap:10px;padding:12px 16px;overflow-x:auto;white-space:nowrap}.chip{background:#272727;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px}.chip.active{background:#fff;color:#000}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px 16px;padding:0 16px 20px}.card{cursor:pointer}.thumb{position:relative}.thumb img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222}.time{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.8);padding:2px 6px;border-radius:4px;font-size:12px}.plat{position:absolute;top:8px;left:8px;background:#f00;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.info{display:flex;gap:12px;margin-top:10px}.chIcon{width:36px;height:36px;border-radius:50%;background:#333;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700}.info h3{font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.info p{font-size:14px;color:#aaa;margin-top:4px}
+.cardBtns{display:flex;gap:6px;margin:8px 0 0 48px}.cardBtns button{flex:1;background:#272727;color:#fff;border:0;padding:6px;border-radius:20px;cursor:pointer;font-size:12px}
+#playerPage{position:fixed;inset:0;background:#0f0f0f;z-index:100;display:none;overflow-y:auto}.pWrap{max-width:1100px;margin:0 auto;padding:16px}.pWrap iframe,.pWrap video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}.pTitle{font-size:20px;font-weight:700;margin:12px 0}.chRow{display:flex;align-items:center;gap:12px}.chRow .sub{margin-left:auto;background:#fff;color:#000;border:0;padding:9px 16px;border-radius:20px;font-weight:700;cursor:pointer}.actRow{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.actRow button{background:#272727;color:#fff;border:0;padding:9px 14px;border-radius:20px;cursor:pointer}
+#upModal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center}.upBox{background:#212121;width:95%;max-width:450px;padding:20px;border-radius:12px}.upBox input,.upBox select{width:100%;background:#121212;border:1px solid #333;color:#fff;padding:12px;border-radius:8px;margin:8px 0}.upBox button{width:100%;background:#f00;color:#fff;border:0;padding:12px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:8px}
+@media(max-width:800px){.sidebar{display:none}.mic{display:none}}
+</style></head><body>
+<header><span class="menu" onclick="toggleSide()">☰</span><div class="logo" onclick="goHome()"><b>▶</b> Gmax<sup>IN</sup></div><div class="search"><input id="q" placeholder="Search" onkeydown="if(event.key==='Enter')doSearch()"><button onclick="doSearch()">🔍</button><button class="mic">🎙️</button></div><div class="right"><button class="uploadBtn" onclick="openUp()">+ Create</button><button class="iconBtn">🔔</button><div class="avatar">A</div></div></header>
+<div class="main"><div class="sidebar" id="side"><a class="active" onclick="goHome()">🏠 Home</a><a onclick="showShorts()">⚡ Shorts</a><a onclick="showFav()">📺 Subscriptions</a><a onclick="showFav()">🕒 History</a><a onclick="showFav()">❤️ Liked Videos</a><hr><h4>You</h4><a onclick="openUp()">📤 Upload Video</a><a onclick="showFav()">❤️ Favourites</a><a onclick="showMy()">🎬 My Videos</a><hr><h4>Subscriptions</h4><a>🔴 T-Series</a><a>🔴 MrBeast</a><a>🔴 Gmax Music</a><hr><p style="font-size:12px;color:#888;padding:10px">About • Press • Copyright<br>© 2026 Gmax</p></div>
+<div class="content"><div class="chips" id="chips"></div><div id="loading" style="text-align:center;padding:20px;color:#aaa">Loading...</div><div class="grid" id="grid"></div></div></div>
+<div id="playerPage"><div class="pWrap"><button onclick="closePlayer()" style="background:#272727;color:#fff;border:0;padding:8px 14px;border-radius:20px;cursor:pointer;margin-bottom:12px">← Back</button><div id="pMedia"></div><h2 class="pTitle" id="pTitle"></h2><div class="chRow"><div class="chIcon" id="pIcon">G</div><div><b id="pName"></b><p style="color:#aaa;font-size:13px">1M subscribers</p></div><button class="sub" id="subBtn" onclick="toggleFollow()">Subscribe</button></div><div class="actRow"><button onclick="toggleFav()">👍 Like | ❤️ Save</button><button onclick="shareNow()">📤 Share</button><button onclick="copyLink()">🔗 Copy Link</button></div><div style="background:#272727;padding:12px;border-radius:12px;font-size:14px">Gmax pe dekho - Like, Share aur Subscribe karo!</div><p id="msg" style="color:#00ff66;margin-top:10px"></p></div></div>
+<div id="upModal"><div class="upBox"><h3>Upload Video</h3><p style="color:#aaa;font-size:13px;margin:6px 0">Koi bhi platform ki link chalegi</p><input id="uTitle" placeholder="Title"><input id="uName" placeholder="Channel Name"><input id="uUrl" placeholder="YouTube / Facebook / Telegram / Dailymotion / Rumble / TeraBox / Instagram link"><select id="uCat"><option>Music</option><option>Gaming</option><option>Vlog</option><option>Comedy</option><option>News</option><option>Other</option></select><button onclick="saveUp()">Publish</button><button onclick="closeUp()" style="background:#333">Cancel</button></div></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
-</body>
-</html>
+</body></html>
