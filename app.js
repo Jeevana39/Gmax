@@ -135,3 +135,59 @@ contentBox.addEventListener("touchend",e=>{
     refreshFeed();
   }
 });
+// ===== INSTAGRAM Jaisa PROFILE PAGE =====
+let igPage=document.createElement("div");
+igPage.id="igPage";
+igPage.style.cssText="position:fixed;inset:0;background:#000;z-index:400;display:none;overflow-y:auto;color:#fff";
+document.body.appendChild(igPage);
+
+function openIG(){
+  let u=me;
+  let name=u?(u.displayName||"Gmax User"):"Guest";
+  let uname=myData.username?("@"+myData.username):"@guest";
+  let bio=myData.bio||"Gmax pe video dekho 🎬";
+  let photo=u&&u.photoURL?u.photoURL:"https://placehold.co/150x150/ff0000/fff?text=G";
+  let myVids=mine||[];
+  let savedCount=(myData.saved||[]).length;
+  igPage.innerHTML=`
+  <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid #222">
+    <span onclick="closeIG()" style="font-size:22px;cursor:pointer">←</span>
+    <b style="font-size:18px">${uname}</b>
+    <span style="margin-left:auto;font-size:20px">☰</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:22px;padding:18px 16px 8px">
+    <div style="padding:3px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)">
+      <img src="${photo}" style="width:82px;height:82px;border-radius:50%;border:3px solid #000;display:block;object-fit:cover">
+    </div>
+    <div style="flex:1;display:flex;justify-content:space-around;text-align:center">
+      <div><b style="font-size:17px">${myVids.length}</b><p style="color:#aaa;font-size:13px">posts</p></div>
+      <div><b style="font-size:17px">${myData.followers||0}</b><p style="color:#aaa;font-size:13px">followers</p></div>
+      <div><b style="font-size:17px">${myData.following||0}</b><p style="color:#aaa;font-size:13px">following</p></div>
+    </div>
+  </div>
+  <div style="padding:4px 16px">
+    <b>${name}</b>
+    <p style="font-size:14px;margin-top:2px">${bio}</p>
+    <p style="color:#aaa;font-size:13px">❤️ ${savedCount} saved videos</p>
+  </div>
+  <div style="display:flex;gap:8px;padding:12px 16px">
+    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Login karo"}</button>
+    <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
+  </div>
+  <div style="display:flex;border-top:1px solid #222">
+    <div style="flex:1;text-align:center;padding:10px;border-bottom:2px solid #fff">▦</div>
+    <div onclick="closeIG();showLiked()" style="flex:1;text-align:center;padding:10px;color:#888;cursor:pointer">❤️</div>
+    <div onclick="closeIG();showMy()" style="flex:1;text-align:center;padding:10px;color:#888;cursor:pointer">🎬</div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">
+    ${myVids.length?myVids.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer">`).join(""):`<p style="grid-column:1/4;text-align:center;color:#888;padding:40px 10px">Abhi koi post nahi hai<br>+ Create se pehli video daalo</p>`}
+  </div>`;
+  igPage.style.display="block";
+}
+function closeIG(){igPage.style.display="none"}
+function shareProfile(){
+  let txt="Meri Gmax profile dekho: "+(myData.username?"@"+myData.username:"")+" "+location.href;
+  if(navigator.share)navigator.share({title:"Gmax Profile",text:txt,url:location.href});
+  else{navigator.clipboard.writeText(txt);alert("Profile link copy ho gaya ✅")}
+}
+document.getElementById("avatarBtn").onclick=openIG;
