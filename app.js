@@ -757,3 +757,77 @@ play=function(url){
   if(v&&(v.platform=="Instagram"||url.includes("shorts")))return fastPlay(v);
   oldPlay(url);
 };
+// ===== EXPLORE ATKE NAHI =====
+loadExplore=async function(){
+  let box=document.getElementById("igResults");
+  let cached=[];
+  try{cached=JSON.parse(localStorage.getItem("gmaxExplore")||"[]")}catch(e){}
+  exploreList=cached.length?cached:all.slice();
+  if(box&&exploreList.length)box.innerHTML=exploreGrid(exploreList);
+  try{
+    let ctrl=new AbortController();
+    setTimeout(()=>ctrl.abort(),6000);
+    let qs=["hindi comedy shorts","funny reels hindi","trending shorts india hindi"];
+    let q=qs[Math.floor(Math.random()*qs.length)];
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=short&maxResults=30&regionCode=IN&relevanceLanguage=hi&q=${encodeURIComponent(q)}&key=${API_KEY}`,{signal:ctrl.signal});
+    let d=await r.json();
+    if(d.items&&d.items.length){
+      exploreList=shuffle(d.items.map(it=>({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url})));
+      localStorage.setItem("gmaxExplore",JSON.stringify(exploreList.slice(0,30)));
+    }
+  }catch(e){}
+  if(!exploreList.length){
+    try{
+      let r=await fetch(`https://api.dailymotion.com/videos?fields=id,title,channel.name,thumbnail_720_url,views_total&limit=24&sort=visited&languages=hi`);
+      let d=await r.json();
+      if(d.list)exploreList=d.list.map(v=>({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url,views:v.views_total}));
+    }catch(e){}
+  }
+  box=document.getElementById("igResults");
+  if(box)box.innerHTML=exploreList.length?exploreGrid(exploreList)
+    :`<div style="text-align:center;padding:50px 20px;color:#888">
+      <p style="font-size:40px">📡</p><p style="margin:12px 0">Video nahi aa rahi, net ya limit ki dikkat hai</p>
+      <button onclick="loadExplore()" style="background:#0095f6;color:#fff;border:0;padding:10px 30px;border-radius:10px;font-weight:700;cursor:pointer">Fir se try karo</button></div>`;
+};
+// ===== REELS V2: KHADI PHOTO + AUTO PLAY =====
+openReels=function(){
+  let list=(exploreList.length?exploreList:all).slice(0,20);
+  window.reelList=list;
+  pageBox.innerHTML=pageHead("Reels")+
+  `<div id="reelFeed" style="scroll-snap-type:y mandatory;height:calc(100vh - 130px);overflow-y:auto;background:#000">`+
+  list.map((v,i)=>`<div class="reelItem" data-i="${i}" style="scroll-snap-align:start;height:calc(100vh - 130px);position:relative;background:#000;overflow:hidden">
+    <img src="${vertThumb(v)}" loading="${i<2?'eager':'lazy'}" decoding="async"
+      onerror="this.onerror=null;this.src='${smallThumb(v.thumb)}'"
+      style="width:100%;height:100%;object-fit:cover;display:block">
+    <div class="reelPlayer" style="position:absolute;inset:0"></div>
+    <div style="position:absolute;bottom:16px;left:14px;right:74px;text-shadow:0 1px 4px #000;pointer-events:none;z-index:3">
+      <b>@${(v.name||"gmax").replace(/\s/g,"").toLowerCase()}</b>
+      <p style="font-size:14px;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${v.title}</p>
+      <p style="font-size:13px">🎵 ${v.platform} • Original audio</p>
+    </div>
+    <div style="position:absolute;right:12px;bottom:20px;text-align:center;font-size:26px;line-height:1.9;z-index:3">
+      <div onclick="quickFav('${v.url}')" style="cursor:pointer">🤍</div>
+      <div onclick="play('${v.url}')" style="cursor:pointer">💬</div>
+      <div onclick="cur=reelList[${i}];shareNow()" style="cursor:pointer">↗️</div>
+      <div onclick="quickFav('${v.url}')" style="cursor:pointer">🔖</div>
+    </div>
+  </div>`).join("")+`</div>`;
+  pageBox.style.display="block";
+  let obs=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      let box=en.target.querySelector(".reelPlayer");
+      let v=reelList[+en.target.dataset.i];
+      let yt=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+      if(en.isIntersecting&&en.intersectionRatio>0.6){
+        if(yt&&!box.innerHTML){
+          box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&loop=1&playlist=${yt[1]}"
+            style="width:100%;height:100%;border:0" allow="autoplay;encrypted-media" allowfullscreen></iframe>
+            <div onclick="fastPlay(reelList[${en.target.dataset.i}])" style="position:absolute;inset:0;cursor:pointer"></div>`;
+        }
+      }else{
+        box.innerHTML="";
+      }
+    });
+  },{root:document.getElementById("reelFeed"),threshold:[0.6]});
+  document.querySelectorAll(".reelItem").forEach(el=>obs.observe(el));
+};
