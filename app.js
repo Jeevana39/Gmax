@@ -603,3 +603,49 @@ async function ytChannel(channelId,title){
     box.innerHTML=`<p style="padding:6px 16px 10px"><b>${title}</b> <span style="color:#888">• YouTube</span></p>`+exploreGrid(exploreList);
   }catch(e){box.innerHTML="<p style='padding:20px;color:#888'>Video nahi mili</p>"}
 }
+// ===== INSTAGRAM JAISAY ASLI ICON =====
+const IC={
+home:`<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg>`,
+reels:`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8h18M8 3l3 5M14 3l3 5"/><path d="M10.5 11.5l5 3-5 3z" fill="currentColor" stroke="none"/></svg>`,
+chat:`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3L10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z"/></svg>`,
+search:`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>`,
+heart:`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5C7 16.5 3 13.3 3 9.3 3 6.4 5.2 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.4 1-1.5 2.6-2.4 4.3-2.4 2.5 0 4.7 1.9 4.7 4.8 0 4-4 7.2-9 11.2z"/></svg>`,
+plus:`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>`
+};
+let navActive="home";
+function drawNav(){
+  let photo=me&&me.photoURL?me.photoURL:"https://placehold.co/100x100/333/fff?text=G";
+  let items=[
+    ["home",IC.home,"closePage();closeIG();goHome()"],
+    ["reels",IC.reels,"openReels()"],
+    ["chat",IC.chat,"openChat()"],
+    ["search",IC.search,"openSearch()"]
+  ];
+  bottomNav.innerHTML=items.map(x=>`
+    <span onclick="navActive='${x[0]}';drawNav();${x[2]}"
+      style="cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;
+      ${navActive==x[0]?'background:#262626;border-radius:24px;padding:7px 22px':'padding:7px 10px'}">${x[1]}</span>`).join("")+
+  `<span onclick="navActive='profile';drawNav();closePage();openIG()" style="cursor:pointer;display:flex;padding:4px">
+     <img src="${photo}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;${navActive=='profile'?'border:2px solid #fff':''}">
+   </span>`;
+  bottomNav.style.cssText="position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #1c1c1e;display:flex;justify-content:space-around;align-items:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:350";
+}
+drawNav();
+setTimeout(drawNav,2000);
+
+// Upar wala Instagram bar: +  Gmax  dil
+let igTop=document.createElement("div");
+igTop.style.cssText="position:fixed;top:0;left:0;right:0;height:56px;background:#000;z-index:340;display:flex;align-items:center;padding:0 16px;color:#fff";
+igTop.innerHTML=`
+<span onclick="openCreateMenu()" style="cursor:pointer;display:flex">${IC.plus}</span>
+<span onclick="closePage();closeIG();goHome()" style="flex:1;text-align:center;font-family:cursive;font-size:30px;cursor:pointer">Gmax</span>
+<span onclick="showLiked()" style="cursor:pointer;display:flex">${IC.heart}</span>`;
+document.body.appendChild(igTop);
+let topFix=document.createElement("style");
+topFix.innerHTML=`
+@media(max-width:800px){
+header{display:none!important}
+.content{padding-top:56px!important}
+.sidebar{top:56px!important}
+}`;
+document.head.appendChild(topFix);
