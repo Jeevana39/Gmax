@@ -1,7 +1,7 @@
 // 🔒 SIRF YAHAN BADLAV KARO - Baaki file ko mat chhedo
 const GMAX_CONFIG = {
   YOUTUBE_API_KEY: "AIzaSyDqtZrHVJSylcLbQ337bVG5ayu7mMtu6gM",
-  BACKEND_URL: "https://gmax-telegram-backend.onrender.com"
+  BACKEND_URL: "https://gmax-telegram-backend.onrender.com",
   FIREBASE: {
     apiKey: "AIzaSyBwZBONSzPoBoTRg8jR-EoTmAsmayVsl_0",
     authDomain: "gmax-5e8b8.firebaseapp.com",
