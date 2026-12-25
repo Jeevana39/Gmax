@@ -2,11 +2,11 @@
 // Yahan apna purana firebaseConfig daalo
 const firebaseConfig = {
   apiKey: "AIzaSyBwZBONSzPoBoTRg8jR-EoTmAsmayVsl_0",
-  authDomain: "YAHAN_APNA_DOMAIN",
-  projectId: "YAHAN_APNA_PROJECT_ID",
-  storageBucket: "YAHAN_APNA_BUCKET",
-  messagingSenderId: "YAHAN_APNA_ID",
-  appId: "YAHAN_APNI_APP_ID"
+  authDomain:"gmax-5e8b8.firebaseapp.com",
+  projectId:"gmax-5e8b8",
+  storageBucket:"gmax-5e8b8.firebasestorage.app",
+  messagingSenderId:"102595749850",
+  appId:"1:102595749850:web:665eacae239b83542d02e3"
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
