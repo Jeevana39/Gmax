@@ -1,149 +1,128 @@
-```javascript
-  if(diff>40 && contentBox.scrollTop<=0){
-    pullBox.style.display="block";
-    pullBox.textContent=diff>90?"🔄 Release to refresh":"⬇️ Pull down further";
+const API_KEY = GMAX_CONFIG.YOUTUBE_API_KEY;
+let all=[], mine=JSON.parse(localStorage.getItem("gmax_mine")||"[]"), cur=null;
+let cats=["All","Music","Gaming","Live","Vlog","Comedy","News","Trending","New to you"];
+document.getElementById("chips").innerHTML=cats.map(c=>`<button class="chip ${c=="All"?"active":""}" onclick="setCat('${c}',this)">${c}</button>`).join("");
+function toggleSide(){let s=document.getElementById("side");s.style.display=s.style.display=="none"?"block":"none"}
+function setCat(c,el){document.querySelectorAll(".chip").forEach(b=>b.classList.remove("active"));el.classList.add("active");if(c=="All")render(all);else render(all.filter(v=>(v.category||"").toLowerCase().includes(c.toLowerCase())||v.platform==c))}
+function goHome(){document.getElementById("q").value="";render(all)}
+function getId(u){let m=u.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null}
+function fmtDur(iso){if(!iso)return"";let m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return"";let h=+m[1]||0,min=+m[2]||0,s=+m[3]||0;return h?h+":"+String(min).padStart(2,"0")+":"+String(s).padStart(2,"0"):min+":"+String(s).padStart(2,"0")}
+function fmtSec(sec){if(!sec)return"";sec=+sec;let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):m+":"+String(s).padStart(2,"0")}
+function detectPlatform(url){let u=url.toLowerCase();if(u.includes("youtube.com")||u.includes("youtu.be"))return"YouTube";if(u.includes("dailymotion.com")||u.includes("dai.ly"))return"Dailymotion";if(u.includes("rumble.com"))return"Rumble";if(u.includes("facebook.com")||u.includes("fb.watch"))return"Facebook";if(u.includes("t.me/")||u.includes("telegram"))return"Telegram";if(u.includes("terabox")||u.includes("1024tera")||u.includes("mirrobox"))return"TeraBox";if(u.includes("instagram.com"))return"Instagram";if(u.includes("vimeo.com"))return"Vimeo";if(u.includes("twitter.com")||u.includes("x.com"))return"X";if(u.includes(".mp4"))return"MP4";return"Gmax"}
+function getThumb(url,plat){let id=getId(url);if(plat=="YouTube"&&id)return`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;let dm=url.match(/dailymotion\.com\/video\/([a-z0-9]+)/i);if(dm)return`https://www.dailymotion.com/thumbnail/video/${dm[1]}`;return"https://placehold.co/640x360/222/fff?text="+encodeURIComponent(plat)}
+function getEmbed(v){let url=v.url,plat=v.platform;if(plat=="YouTube"){let id=getId(url);if(id)return`<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3" allowfullscreen allow="autoplay"></iframe>`}if(plat=="Dailymotion"){let m=url.match(/dailymotion\.com\/(?:video|embed\/video)\/([a-z0-9]+)/i)||url.match(/dai\.ly\/([a-z0-9]+)/i);if(m)return`<iframe src="https://geo.dailymotion.com/player.html?video=${m[1]}&autoplay=true" allowfullscreen allow="autoplay; fullscreen"></iframe>`}if(plat=="Rumble"){let m=url.match(/rumble\.com\/(?:embed\/)?([a-z0-9]+)/i);if(m)return`<iframe src="https://rumble.com/embed/${m[1]}/" allowfullscreen></iframe>`}if(plat=="Facebook")return`<iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true" allowfullscreen allow="autoplay"></iframe>`;if(plat=="Telegram"){let m=url.match(/t\.me\/([a-zA-Z0-9_]+)\/(\d+)/);if(m&&m[1]!="c")return`<iframe src="https://t.me/${m[1]}/${m[2]}?embed=1" style="height:500px"></iframe>`;return`<div style="background:#111;padding:30px;text-align:center;border-radius:12px"><h3>Telegram Video</h3><p style="color:#aaa;margin:10px 0">Ye Private link hai, Public link daalo<br>t.me/channelname/123</p></div>`}if(plat=="Instagram"){let m=url.match(/instagram\.com\/(?:reel|p)\/([a-zA-Z0-9_-]+)/);if(m)return`<iframe src="https://www.instagram.com/reel/${m[1]}/embed" style="height:600px"></iframe>`}if(plat=="Vimeo"){let m=url.match(/vimeo\.com\/(\d+)/);if(m)return`<iframe src="https://player.vimeo.com/video/${m[1]}?autoplay=1" allowfullscreen allow="autoplay"></iframe>`}if(plat=="MP4")return`<video src="${url}" controls autoplay></video>`;return`<iframe src="${url}" allowfullscreen style="height:500px;background:#111"></iframe>`}
+async function load(){try{let r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&maxResults=24&key=${API_KEY}`);let d=await r.json();let yt=d.items.map(i=>({title:i.snippet.title,name:i.snippet.channelTitle,platform:"YouTube",category:"Trending",url:"https://www.youtube.com/watch?v="+i.id,thumb:i.snippet.thumbnails.high.url,duration:fmtDur(i.contentDetails.duration)}));all=[...mine,...yt]}catch(e){all=[...mine]}render(all)}
+function cardHtml(v,btn){return`<div class="card"><div onclick="play('${v.url}')" class="thumb"><img src="${v.thumb}"><span class="plat">${v.platform}</span>${v.duration?`<span class="time">${v.duration}</span>`:""}</div><div class="info"><div class="chIcon">${(v.name||"G")[0]}</div><div><h3>${v.title}</h3><p>${v.name}</p><p>${v.platform} • Trending</p></div></div>${btn?`<div class="cardBtns"><button onclick="quickFav('${v.url}')">❤️ Save</button></div>`:""}</div>`}
+function render(list){document.getElementById("loading").style.display="none";if(!list.length)list=all;document.getElementById("grid").innerHTML=list.map(v=>cardHtml(v,true)).join("")}
+function play(url){cur=all.find(v=>v.url==url)||all[0];document.getElementById("pMedia").innerHTML=getEmbed(cur);document.getElementById("pTitle").textContent=cur.title;document.getElementById("pName").textContent=cur.name+" • "+cur.platform;document.getElementById("pIcon").textContent=(cur.name||"G")[0];document.getElementById("playerPage").style.display="block";document.getElementById("playerPage").scrollTop=0;renderSuggest()}
+function renderSuggest(){let list=all.filter(v=>v.url!=cur.url);document.getElementById("suggest").innerHTML=list.map(v=>cardHtml(v,false)).join("")}
+function closePlayer(){document.getElementById("playerPage").style.display="none";document.getElementById("pMedia").innerHTML=""}
+async function doSearch(){let q=document.getElementById("q").value.trim();if(!q){render(all);return}let ql=q.toLowerCase();let f=all.filter(v=>(v.title||"").toLowerCase().includes(ql)||(v.name||"").toLowerCase().includes(ql));if(f.length){render(f);return}document.getElementById("loading").style.display="block";document.getElementById("loading").textContent="Searching...";let mix=[];try{let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(q)}&key=${API_KEY}`);let d=await r.json();if(d.items)d.items.forEach(it=>mix.push({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",category:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}))}catch(e){}try{let r=await fetch(`https://api.dailymotion.com/videos?fields=id,title,channel.name,thumbnail_720_url,duration&limit=8&search=${encodeURIComponent(q)}`);let d=await r.json();if(d.list)d.list.forEach(v=>mix.push({title:v.title,name:v.channel.name||"Dailymotion",platform:"Dailymotion",category:"Dailymotion",url:"https://www.dailymotion.com/video/"+v.id,thumb:v.thumbnail_720_url,duration:fmtSec(v.duration)}))}catch(e){}if(mix.length){all=mix;render(mix)}else{render(all);alert("'"+q+"' exact nahi mila, Trending dikha raha hu")}}
+function openUp(){document.getElementById("upModal").style.display="flex"}function closeUp(){document.getElementById("upModal").style.display="none"}
+function saveUp(){let t=document.getElementById("uTitle").value.trim(),n=document.getElementById("uName").value.trim()||"My Channel",u=document.getElementById("uUrl").value.trim(),c=document.getElementById("uCat").value;if(!t||!u)return alert("Title aur Link bharo");let plat=detectPlatform(u);let v={title:t,name:n,platform:plat,category:c,url:u,thumb:document.getElementById("uThumb").value.trim()||getThumb(u,plat),duration:document.getElementById("uDur").value.trim()};mine.unshift(v);localStorage.setItem("gmax_mine",JSON.stringify(mine));all.unshift(v);closeUp();render(all);alert(plat+" video Publish ho gayi! 🚀")}
+function getFavs(){try{return JSON.parse(localStorage.getItem("gmax_fav")||"[]")}catch(e){return[]}}function quickFav(url){let f=getFavs();let i=f.indexOf(url);if(i>=0)f.splice(i,1);else f.push(url);localStorage.setItem("gmax_fav",JSON.stringify(f));alert(i>=0?"Hataya":"Save ho gaya ❤️")}function toggleFav(){if(cur)quickFav(cur.url)}function showFav(){let f=getFavs();let l=all.filter(v=>f.includes(v.url));if(!l.length)return alert("Koi Favourite nahi");render(l)}function showMy(){if(!mine.length)return alert("Tune abhi koi video upload nahi ki");render(mine)}function showShorts(){alert("Shorts jald aa raha hai")}
+function shareNow(){if(!cur)return;if(navigator.share)navigator.share({title:cur.title,url:cur.url});else copyLink()}function copyLink(){if(!cur)return;navigator.clipboard.writeText(cur.url);document.getElementById("msg").textContent="Link Copy ✅"}
+load();
+// ===== GMAX ACCOUNT: Gmail Login + Profile + Like/Save =====
+firebase.initializeApp(GMAX_CONFIG.FIREBASE);
+const auth=firebase.auth(), db=firebase.firestore();
+let me=null, myData={username:"",bio:"",liked:[],saved:[]};
+auth.onAuthStateChanged(async u=>{
+  me=u;let av=document.getElementById("avatarBtn");
+  if(u){
+    try{let doc=await db.collection("users").doc(u.uid).get();myData=doc.exists?doc.data():{username:"",bio:"",liked:[],saved:[]};if(!doc.exists)await db.collection("users").doc(u.uid).set(myData);}catch(e){}
+    av.innerHTML=u.photoURL?`<img src="${u.photoURL}" style="width:32px;height:32px;border-radius:50%">`:(u.displayName||"G")[0];
+    document.getElementById("pPhoto").src=u.photoURL||"";
+    document.getElementById("pDisp").textContent=u.displayName||"Gmax User";
+    document.getElementById("pUser").textContent=myData.username?"@"+myData.username+" • "+(myData.bio||""):u.email;
+    document.getElementById("inUser").value=myData.username||"";
+    document.getElementById("inBio").value=myData.bio||"";
+    document.getElementById("loginBtn").style.display="none";
+    document.getElementById("saveProfBtn").style.display="block";
+    document.getElementById("logoutBtn").style.display="block";
+  }else{
+    av.textContent="A";
+    document.getElementById("pDisp").textContent="Guest";
+    document.getElementById("pUser").textContent="Login karo, Like/Save account me rahega";
+    document.getElementById("loginBtn").style.display="block";
+    document.getElementById("saveProfBtn").style.display="none";
+    document.getElementById("logoutBtn").style.display="none";
+  }
+});
+function openProfile(){document.getElementById("profModal").style.display="flex"}
+function closeProfile(){document.getElementById("profModal").style.display="none"}
+async function doLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){alert("Login problem : "+e.message)}}
+async function doLogout(){await auth.signOut();closeProfile()}
+async function saveProfile(){if(!me)return alert("Pehle Login karo");let un=document.getElementById("inUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");let bio=document.getElementById("inBio").value.trim();await db.collection("users").doc(me.uid).set({username:un,bio:bio},{merge:true});myData.username=un;myData.bio=bio;document.getElementById("pUser").textContent="@"+un+" • "+bio;alert("Profile save ho gayi ✅")}
+async function accountSave(url){if(!me){openProfile();return alert("Pehle Gmail se Login karo, fir Save hoga")}let s=myData.saved||[];let i=s.indexOf(url);if(i>=0)s.splice(i,1);else s.push(url);myData.saved=s;await db.collection("users").doc(me.uid).set({saved:s,liked:s},{merge:true});alert(i>=0?"Hataya":"Account me Save ho gaya ❤️")}
+function showLiked(){closeProfile();let s=myData.saved||[];let l=all.filter(v=>s.includes(v.url));if(!l.length)return alert("Abhi koi video Save nahi ki");render(l)}
+quickFav=function(url){accountSave(url)};
+showFav=function(){if(me){showLiked()}else{let f=getFavs();let l=all.filter(v=>f.includes(v.url));if(!l.length)return alert("Koi Favourite nahi");render(l)}};
+// ===== FULL WIDTH + REFRESH FIX =====
+let fixStyle=document.createElement("style");
+fixStyle.innerHTML=`
+.main{width:100%!important}
+.content{flex:1!important;min-width:0!important;width:100%!important}
+.grid{width:100%!important}
+.card{width:100%!important;max-width:100%!important}
+.thumb,.thumb img{width:100%!important}
+@media(max-width:800px){
+.sidebar{display:none!important}
+.grid{grid-template-columns:1fr!important;padding:0 10px 20px!important}
+#suggest{grid-template-columns:1fr!important}
+}`;
+document.head.appendChild(fixStyle);
+
+let refreshBtn=document.createElement("button");
+refreshBtn.className="chip";
+refreshBtn.textContent="🔄 Refresh";
+refreshBtn.style.background="#f00";
+refreshBtn.style.color="#fff";
+refreshBtn.onclick=refreshFeed;
+document.getElementById("chips").prepend(refreshBtn);
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+async function refreshFeed(){
+  document.getElementById("loading").style.display="block";
+  document.getElementById("loading").textContent="Nayi video la raha hu...";
+  document.querySelector(".content").scrollTop=0;
+  let catIds=[0,10,20,24,25,17,22,23,27,28];
+  let cat=catIds[Math.floor(Math.random()*catIds.length)];
+  try{
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=${cat}&maxResults=30&key=${API_KEY}`);
+    let d=await r.json();
+    if(!d.items||!d.items.length)throw 0;
+    let yt=d.items.map(i=>({title:i.snippet.title,name:i.snippet.channelTitle,platform:"YouTube",category:"Trending",url:"https://www.youtube.com/watch?v="+i.id,thumb:i.snippet.thumbnails.high.url,duration:fmtDur(i.contentDetails.duration)}));
+    all=[...mine,...shuffle(yt)];
+  }catch(e){
+    all=shuffle([...all]);
+  }
+  render(all);
+}
+setTimeout(refreshFeed,800);
+// ===== PULL TO REFRESH: upar se neeche kheenchne pe =====
+let pullBox=document.createElement("div");
+pullBox.textContent="⬇️ Chhodo, Refresh hoga";
+pullBox.style.cssText="position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#f00;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:500;display:none";
+document.body.appendChild(pullBox);
+
+let startY=0, pulling=false;
+let contentBox=document.querySelector(".content");
+
+contentBox.addEventListener("touchstart",e=>{
+  if(contentBox.scrollTop<=0){
+    startY=e.touches[0].clientY;
+    pulling=true;
   }
 },{passive:true});
 
-contentBox.addEventListener("touchend",e=>{
+contentBox.addEventListener("touchmove",e=>{
   if(!pulling)return;
-  let diff=e.changedTouches[0].clientY-startY;
-  pullBox.style.display="none";
-  pulling=false;
-  if(diff>90 && contentBox.scrollTop<=0){
-    refreshFeed();
-  }
-});
-// ===== INSTAGRAM STYLE PROFILE PAGE =====
-let igPage=document.createElement("div");
-igPage.id="igPage";
-igPage.style.cssText="position:fixed;inset:0;background:#000;z-index:400;display:none;overflow-y:auto;color:#fff";
-document.body.appendChild(igPage);
-
-function openIG(){
-  let u=me;
-  let name=u?(u.displayName||"Gmax User"):"Guest";
-  let uname=myData.username?("@"+myData.username):"@guest";
-  let bio=myData.bio||"Watch videos on Gmax 🎬";
-  let photo=u&&u.photoURL?u.photoURL:"https://placehold.co/150x150/ff0000/fff?text=G";
-  let myVids=mine||[];
-  let savedCount=(myData.saved||[]).length;
-  igPage.innerHTML=`
-  <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid #222">
-    <span onclick="closeIG()" style="font-size:22px;cursor:pointer">←</span>
-    <b style="font-size:18px">${uname}</b>
-    <span style="margin-left:auto;font-size:20px">☰</span>
-  </div>
-  <div style="display:flex;align-items:center;gap:22px;padding:18px 16px 8px">
-    <div style="padding:3px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)">
-      <img src="${photo}" style="width:82px;height:82px;border-radius:50%;border:3px solid #000;display:block;object-fit:cover">
-    </div>
-    <div style="flex:1;display:flex;justify-content:space-around;text-align:center">
-      <div><b style="font-size:17px">${myVids.length}</b><p style="color:#aaa;font-size:13px">posts</p></div>
-      <div><b style="font-size:17px">${myData.followers||0}</b><p style="color:#aaa;font-size:13px">followers</p></div>
-      <div><b style="font-size:17px">${myData.following||0}</b><p style="color:#aaa;font-size:13px">following</p></div>
-    </div>
-  </div>
-  <div style="padding:4px 16px">
-    <b>${name}</b>
-    <p style="font-size:14px;margin-top:2px">${bio}</p>
-    <p style="color:#aaa;font-size:13px">❤️ ${savedCount} saved videos</p>
-  </div>
-  <div style="display:flex;gap:8px;padding:12px 16px">
-    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Sign in"}</button>
-    <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
-  </div>
-  <div style="display:flex;border-top:1px solid #222">
-    <div style="flex:1;text-align:center;padding:10px;border-bottom:2px solid #fff">▦</div>
-    <div onclick="closeIG();showLiked()" style="flex:1;text-align:center;padding:10px;color:#888;cursor:pointer">❤️</div>
-    <div onclick="closeIG();showMy()" style="flex:1;text-align:center;padding:10px;color:#888;cursor:pointer">🎬</div>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">
-    ${myVids.length?myVids.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer">`).join(""):`<p style="grid-column:1/4;text-align:center;color:#888;padding:40px 10px">No posts yet<br>+ Tap Create to add your first video</p>`}
-  </div>`;
-  igPage.style.display="block";
-}
-function closeIG(){igPage.style.display="none"}
-function shareProfile(){
-  let txt="Check out my Gmax profile: "+(myData.username?"@"+myData.username:"")+" "+location.href;
-  if(navigator.share)navigator.share({title:"Gmax Profile",text:txt,url:location.href});
-  else{navigator.clipboard.writeText(txt);alert("Profile link copied ✅")}
-}
-document.getElementById("avatarBtn").onclick=openIG;
-// ===== INSTAGRAM STYLE PROFILE + SETTINGS + BOTTOM MENU =====
-let igTab="posts";
-function igGrid(){
-  if(igTab=="posts"){
-    if(!mine.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:70px">🎬</div><h2 style="margin:14px 0 6px">Create your first post</h2><p style="color:#aaa">Share your point of view.</p><button onclick="closeIG();openUp()" style="background:#0095f6;color:#fff;border:0;padding:10px 34px;border-radius:10px;font-weight:700;margin-top:18px;cursor:pointer">Create</button></div>`;
-    return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${mine.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
-  }
-  if(igTab=="saved"){
-    let l=all.filter(v=>(myData.saved||[]).includes(v.url));
-    if(!l.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">🔖</div><h2 style="margin:14px 0 6px">Saved</h2><p style="color:#aaa">Your saved videos will appear here.</p></div>`;
-    return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${l.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
-  }
-  return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">👤</div><h2 style="margin:14px 0 6px">Photos and videos<br>of you</h2><p style="color:#aaa">When people tag you in photos and videos, they'll appear here.</p></div>`;
-}
-function setIgTab(t){igTab=t;openIG()}
-openIG=function(){
-  let u=me;
-  let name=u?(u.displayName||"Gmax User"):"Guest";
-  let uname=myData.username||"guest";
-  let bio=myData.bio||"Iterum me fingam !!";
-  let photo=u&&u.photoURL?u.photoURL:"https://placehold.co/150x150/333/fff?text=G";
-  igPage.innerHTML=`
-  <div style="display:flex;align-items:center;gap:10px;padding:12px 16px">
-    <span onclick="closeIG();openUp()" style="font-size:28px;cursor:pointer">+</span>
-    <b style="font-size:19px;margin:0 auto">🔒 ${uname} ⌄</b>
-    <span onclick="openSettings()" style="font-size:24px;cursor:pointer">☰</span>
-  </div>
-  <div style="display:flex;align-items:center;gap:20px;padding:10px 16px">
-    <div style="position:relative;flex-shrink:0">
-      <div style="position:absolute;top:-26px;left:8px;background:#262626;color:#ccc;font-size:11px;padding:5px 9px;border-radius:12px;white-space:nowrap">🎵 Gmax Music</div>
-      <img src="${photo}" style="width:86px;height:86px;border-radius:50%;object-fit:cover;display:block">
-      <span onclick="closeIG();openProfile()" style="position:absolute;bottom:0;right:0;background:#0095f6;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #000;cursor:pointer;font-weight:700">+</span>
-    </div>
-    <div style="flex:1">
-      <b style="font-size:16px">${name}</b>
-      <div style="display:flex;gap:26px;margin-top:8px">
-        <div><b>${mine.length}</b><p style="color:#ccc;font-size:14px">posts</p></div>
-        <div><b>${myData.followers||0}</b><p style="color:#ccc;font-size:14px">followers</p></div>
-        <div><b>${myData.following||0}</b><p style="color:#ccc;font-size:14px">following</p></div>
-      </div>
-    </div>
-  </div>
-  <p style="padding:8px 16px 0;font-size:15px">${bio}</p>
-  <div style="display:flex;gap:8px;padding:12px 16px;align-items:center">
-    <span style="background:#1c1c1e;padding:7px 12px;border-radius:18px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">▶ All The Stars (From "Black Panther")</span>
-    <span style="border:1px solid #333;padding:6px 12px;border-radius:18px;font-size:13px;white-space:nowrap">+ Add</span>
-  </div>
-  <div style="display:flex;gap:7px;padding:0 16px 14px">
-    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Sign in"}</button>
-    <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
-    <button style="background:#262626;color:#fff;border:0;padding:9px 13px;border-radius:9px;cursor:pointer">👤+</button>
-  </div>
-  <div style="display:flex;border-top:1px solid #1c1c1e">
-    <div onclick="setIgTab('posts')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='posts'?'border-bottom:2px solid #fff':'color:#777'}">▦</div>
-    <div onclick="setIgTab('saved')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='saved'?'border-bottom:2px solid #fff':'color:#777'}">🔁</div>
-    <div onclick="setIgTab('tagged')" style="flex:1;text-align:center;padding:11px;font-size:20px;cursor:pointer;${igTab=='tagged'?'border-bottom:2px solid #fff':'color:#777'}">👤</div>
-  </div>
-  <div style="padding-bottom:76px">${igGrid()}</div>`;
-  igPage.style.display="block";
-};
-let setPage=document.createElement("div");
-setPage.style.cssText="position:fixed;inset:0;background:#000;z-index:450;display:none;overflow-y:auto;color:#fff";
-document.body.appendChild(setPage);
-function setRow(icon,title,sub,fn){
-  return`<div onclick="${fn||''}" style="display:flex;align-items:center;gap:16px;padding:15px 18px;cursor:pointer">
-  <span style="font-size:22px;width:28px;text-align:center">${icon}</span>
-  <div style="flex:1"><p style="font-size:16px">${title}</p>${sub?`<p style="color:#888;font-size:13px">${sub}</p>`:""}</div>
-  <span style="color:#888;font-size:20px">›</span></div>`;
-}
-function openSettings(){
-  setPage.innerHTML=`
-    if(diff>40 && contentBox.scrollTop<=0){
+  let diff=e.touches[0].clientY-startY;
+  if(diff>40 && contentBox.scrollTop<=0){
     pullBox.style.display="block";
-    pullBox.textContent=diff>90?"🔄 Release to refresh":"⬇️ Pull down further";
+    pullBox.textContent=diff>90?"🔄 Chhodo, Refresh hoga":"⬇️ Aur neeche kheenchho";
   }
 },{passive:true});
 
@@ -166,7 +145,7 @@ function openIG(){
   let u=me;
   let name=u?(u.displayName||"Gmax User"):"Guest";
   let uname=myData.username?("@"+myData.username):"@guest";
-  let bio=myData.bio||"Watch videos on Gmax 🎬";
+  let bio=myData.bio||"Gmax pe video dekho 🎬";
   let photo=u&&u.photoURL?u.photoURL:"https://placehold.co/150x150/ff0000/fff?text=G";
   let myVids=mine||[];
   let savedCount=(myData.saved||[]).length;
@@ -192,7 +171,7 @@ function openIG(){
     <p style="color:#aaa;font-size:13px">❤️ ${savedCount} saved videos</p>
   </div>
   <div style="display:flex;gap:8px;padding:12px 16px">
-    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Sign in"}</button>
+    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Login karo"}</button>
     <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
   </div>
   <div style="display:flex;border-top:1px solid #222">
@@ -201,7 +180,7 @@ function openIG(){
     <div onclick="closeIG();showMy()" style="flex:1;text-align:center;padding:10px;color:#888;cursor:pointer">🎬</div>
   </div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">
-    ${myVids.length?myVids.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer">`).join(""):`<p style="grid-column:1/4;text-align:center;color:#888;padding:40px 10px">No posts yet<br>+ Tap Create to add your first video</p>`}
+    ${myVids.length?myVids.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer">`).join(""):`<p style="grid-column:1/4;text-align:center;color:#888;padding:40px 10px">Abhi koi post nahi hai<br>+ Create se pehli video daalo</p>`}
   </div>`;
   igPage.style.display="block";
 }
@@ -209,7 +188,7 @@ function closeIG(){igPage.style.display="none"}
 function shareProfile(){
   let txt="Meri Gmax profile dekho: "+(myData.username?"@"+myData.username:"")+" "+location.href;
   if(navigator.share)navigator.share({title:"Gmax Profile",text:txt,url:location.href});
-  else{navigator.clipboard.writeText(txt);alert("Profile link copied ✅")}
+  else{navigator.clipboard.writeText(txt);alert("Profile link copy ho gaya ✅")}
 }
 document.getElementById("avatarBtn").onclick=openIG;
 // ===== INSTAGRAM EXACT PROFILE + SETTINGS + BOTTOM MENU =====
@@ -221,7 +200,7 @@ function igGrid(){
   }
   if(igTab=="saved"){
     let l=all.filter(v=>(myData.saved||[]).includes(v.url));
-    if(!l.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">🔖</div><h2 style="margin:14px 0 6px">Saved</h2><p style="color:#aaa">Your saved videos will appear here.</p></div>`;
+    if(!l.length)return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">🔖</div><h2 style="margin:14px 0 6px">Saved</h2><p style="color:#aaa">Save ki hui video yahan dikhegi.</p></div>`;
     return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${l.map(v=>`<img src="${v.thumb}" onclick="closeIG();play('${v.url}')" style="width:100%;aspect-ratio:3/4;object-fit:cover;cursor:pointer">`).join("")}</div>`;
   }
   return`<div style="text-align:center;padding:50px 20px"><div style="font-size:60px">👤</div><h2 style="margin:14px 0 6px">Photos and videos<br>of you</h2><p style="color:#aaa">When people tag you in photos and videos, they'll appear here.</p></div>`;
@@ -260,7 +239,7 @@ openIG=function(){
     <span style="border:1px solid #333;padding:6px 12px;border-radius:18px;font-size:13px;white-space:nowrap">+ Add</span>
   </div>
   <div style="display:flex;gap:7px;padding:0 16px 14px">
-    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Sign in"}</button>
+    <button onclick="closeIG();openProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">${u?"Edit profile":"Login karo"}</button>
     <button onclick="shareProfile()" style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:9px;font-weight:700;cursor:pointer">Share profile</button>
     <button style="background:#262626;color:#fff;border:0;padding:9px 13px;border-radius:9px;cursor:pointer">👤+</button>
   </div>
@@ -326,7 +305,7 @@ document.body.appendChild(pageBox);
 function closePage(){pageBox.style.display="none";if(window.chatUnsub)chatUnsub()}
 function pageHead(t){return`<div style="display:flex;align-items:center;gap:16px;padding:15px 16px;position:sticky;top:0;background:#000;z-index:2"><span onclick="closePage()" style="font-size:24px;cursor:pointer">←</span><b style="font-size:19px">${t}</b></div>`}
 
-// --- Story circles above Home ---
+// --- Story wale gole Home ke upar ---
 let storyRow=document.createElement("div");
 storyRow.style.cssText="display:flex;gap:16px;padding:12px 14px;overflow-x:auto;white-space:nowrap";
 document.querySelector(".content").prepend(storyRow);
@@ -358,25 +337,25 @@ function viewStory(media,uname){
 }
 setTimeout(loadStories,1500);
 
-// --- Create menu: Post / Reel / Story ---
+// --- + wala menu: Post / Reel / Story ---
 function openCreateMenu(){
   pageBox.innerHTML=pageHead("Create")+
-  [["🎬","Post / Video","Visible in your feed","closePage();openUp()"],
-   ["▶️","Reel / Short","Visible in the Reels feed","closePage();openUp()"],
-   ["⭕","Story","Visible for 24 hours to followers","addStory()"]]
+  [["🎬","Post / Video","Feed me dikhegi","closePage();openUp()"],
+   ["▶️","Reel / Short","Reels feed me dikhegi","closePage();openUp()"],
+   ["⭕","Story","24 ghante dikhegi, followers ko","addStory()"]]
   .map(x=>`<div onclick="${x[3]}" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
   <span style="font-size:28px">${x[0]}</span><div><b>${x[1]}</b><p style="color:#888;font-size:13px">${x[2]}</p></div></div>`).join("");
   pageBox.style.display="block";
 }
 async function addStory(){
-  if(!me)return alert("Pehle Gmail se Sign in");
+  if(!me)return alert("Pehle Gmail se Login karo");
   let media=prompt("Story ki photo ya video (.mp4) ki link daalo");
   if(!media)return;
   await db.collection("stories").add({media:media,photo:me.photoURL||"",username:myData.username||me.displayName,uid:me.uid,time:Date.now()});
   closePage();loadStories();alert("Story lag gayi ⭕");
 }
 
-// --- Save posts to Firestore so everyone can see them ---
+// --- Post sabko dikhe, isliye Firestore me bhi save ---
 let oldSaveUp=saveUp;
 saveUp=async function(){
   oldSaveUp();
@@ -417,7 +396,7 @@ function openReels(){
 
 // --- 3. Chat ---
 async function openChat(){
-  if(!me){openProfile();return alert("Chat ke liye pehle Sign in")}
+  if(!me){openProfile();return alert("Chat ke liye pehle Login karo")}
   pageBox.innerHTML=pageHead("Messages")+"<p style='padding:16px;color:#888'>User la raha hu...</p>";
   pageBox.style.display="block";
   let snap=await db.collection("users").limit(50).get();
@@ -439,7 +418,7 @@ function openChatWith(uid,uname){
   `<div id="chatMsgs" style="padding:14px 14px 90px;display:flex;flex-direction:column;gap:8px"></div>
    <div style="position:fixed;bottom:72px;left:0;right:0;display:flex;gap:8px;padding:10px;background:#000">
    <input id="chatIn" placeholder="Message..." style="flex:1;background:#1c1c1e;border:1px solid #333;color:#fff;padding:12px 16px;border-radius:24px;outline:none">
-   <button onclick="sendMsg('${chatId}')" style="background:#0095f6;color:#fff;border:0;padding:0 20px;border-radius:24px;font-weight:700;cursor:pointer">Send</button></div>`;
+      <button onclick="sendMsg('${chatId}')" style="background:#0095f6;color:#fff;border:0;padding:0 20px;border-radius:24px;font-weight:700;cursor:pointer">Send</button></div>`;
   pageBox.style.display="block";
   if(window.chatUnsub)chatUnsub();
   window.chatUnsub=db.collection("chats").doc(chatId).collection("msgs").orderBy("time")
@@ -491,7 +470,7 @@ async function doIgSearch(q){
   box.innerHTML=html||"<p style='padding:20px;color:#888'>Kuch nahi mila</p>";
 }
 async function followUser(uid,btn){
-  if(!me)return alert("Pehle Sign in");
+  if(!me)return alert("Pehle Login karo");
   btn.textContent="Following";btn.style.background="#262626";
   let f=myData.followingList||[];
   if(!f.includes(uid))f.push(uid);
@@ -549,7 +528,7 @@ function explorePlay(i){
 openSearch=function(){
   pageBox.innerHTML=`
   <div style="display:flex;gap:12px;align-items:center;padding:14px 14px 10px;position:sticky;top:0;background:#000;z-index:2">
-    <span onclick="closePage()" style="font-size:24px;cursor:pointer">←</span>
+      <span onclick="closePage()" style="font-size:24px;cursor:pointer">←</span>
     <input id="igSearch" placeholder="🔍 Search"
       style="flex:1;background:#262626;border:0;color:#fff;padding:12px 16px;border-radius:24px;outline:none;font-size:15px"
       onkeydown="if(event.key==='Enter')doIgSearch(this.value)">
@@ -597,7 +576,7 @@ doIgSearch=async function(q){
   if(igName)html+=`<a href="https://www.instagram.com/${igName}/" target="_blank" style="display:flex;gap:14px;align-items:center;padding:11px 16px;color:#fff;text-decoration:none">
     <div style="width:54px;height:54px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf);display:flex;align-items:center;justify-content:center;font-size:26px">📷</div>
     <div style="flex:1"><b>@${igName}</b> <span style="background:#d62976;font-size:10px;padding:2px 6px;border-radius:4px">Instagram</span>
-    <p style="color:#888;font-size:13px">Open Instagram profile</p></div>
+    <p style="color:#888;font-size:13px">Instagram pe profile kholo</p></div>
     <span style="color:#888;font-size:20px">›</span></a>`;
   // 4. Video: YouTube + Dailymotion
   try{
@@ -641,7 +620,7 @@ function drawNav(){
     ["reels",IC.reels,"openReels()"],
     ["chat",IC.chat,"openChat()"],
     ["search",IC.search,"openSearch()"]
-      ];
+  ];
   bottomNav.innerHTML=items.map(x=>`
     <span onclick="navActive='${x[0]}';drawNav();${x[2]}"
       style="cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;
@@ -654,7 +633,7 @@ function drawNav(){
 drawNav();
 setTimeout(drawNav,2000);
 
-// Top Instagram-style bar: + Gmax heart
+// Upar wala Instagram bar: +  Gmax  dil
 let igTop=document.createElement("div");
 igTop.style.cssText="position:fixed;top:0;left:0;right:0;height:56px;background:#000;z-index:340;display:flex;align-items:center;padding:0 16px;color:#fff";
 igTop.innerHTML=`
@@ -670,7 +649,7 @@ header{display:none!important}
 .sidebar{top:56px!important}
 }`;
 document.head.appendChild(topFix);
-// ===== INSTAGRAM-STYLE EXPLORE =====
+// ===== EXPLORE INSTAGRAM JAISA =====
 function vertThumb(v){
   let m=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
   if(m)return "https://i.ytimg.com/vi/"+m[1]+"/oardefault.jpg";
@@ -703,7 +682,7 @@ loadExplore=async function(){
   box=document.getElementById("igResults");
   if(box)box.innerHTML=exploreGrid(exploreList);
 };
-// ===== PLAY INSTAGRAM REEL LINKS =====
+// ===== INSTAGRAM REEL LINK SE =====
 let oldEmbed=getEmbed;
 getEmbed=function(v){
   if(v.platform=="Instagram"){
@@ -713,12 +692,12 @@ getEmbed=function(v){
   return oldEmbed(v);
 };
 async function addIgReel(){
-  if(!me)return alert("Please sign in with Google first");
-  let link=prompt("Enter the Instagram Reel link\n(Open the Reel on Instagram, tap Share, then Copy link)");
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let link=prompt("Instagram Reel ki link daalo\n(Instagram me Reel khol, Share dabaa, Copy link kar)");
   if(!link)return;
   let m=link.match(/\/(p|reel|reels)\/([\w-]+)/);
-  if(!m)return alert("This does not look like an Instagram Reel link");
-  let title=prompt("What would you like to name this Reel?")||"Instagram Reel";
+  if(!m)return alert("Ye Instagram Reel ki link nahi lag rahi");
+  let title=prompt("Is reel ka naam kya rakhe?")||"Instagram Reel";
   let v={title:title,name:myData.username||me.displayName||"Gmax User",platform:"Instagram",
     url:"https://www.instagram.com/reel/"+m[2]+"/",
     thumb:"https://www.instagram.com/p/"+m[2]+"/media/?size=l",cat:"Shorts"};
@@ -726,17 +705,17 @@ async function addIgReel(){
   all.unshift(v);render(all);
   try{await db.collection("posts").add({...v,uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
   closePage();
-  alert("Reel added 📷 It will be visible to everyone");
+  alert("Reel lag gayi 📷 Sabko dikhegi");
 }
 let oldCreateMenu=openCreateMenu;
 openCreateMenu=function(){
   oldCreateMenu();
   let d=document.createElement("div");
   d.innerHTML=`<div onclick="addIgReel()" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
-  <span style="font-size:28px">📷</span><div><b>Instagram Reel</b><p style="color:#888;font-size:13px">Add a Reel link to play it here</p></div></div>`;
+  <span style="font-size:28px">📷</span><div><b>Instagram Reel</b><p style="color:#888;font-size:13px">Reel ki link daalo, yahan chalegi</p></div></div>`;
   pageBox.appendChild(d);
 };
-// ===== FAST REEL PLAYER =====
+// ===== REEL FAST PLAY =====
 ["https://www.youtube.com","https://i.ytimg.com","https://www.instagram.com"].forEach(u=>{
   let l=document.createElement("link");l.rel="preconnect";l.href=u;document.head.appendChild(l);
 });
@@ -778,7 +757,137 @@ play=function(url){
   if(v&&(v.platform=="Instagram"||url.includes("shorts")))return fastPlay(v);
   oldPlay(url);
 };
-// ===== EXPLORE FEED LOADING FIX =====
+// ===== EXPLORE ATKE NAHI =====
+loadExplore=async function(){
+  let box=document.getElementById("igResults");
+  let cached=[];
+  try{cached=JSON.parse(localStorage.getItem("gmaxExplore")||"[]")}catch(e){}
+  exploreList=cached.length?cached:all.slice();
+  if(box&&exploreList.length)box.innerHTML=exploreGrid(exploreList);
+  try{
+    let ctrl=new AbortController();
+    setTimeout(()=>ctrl.abort(),6000);
+    <span onclick="openCreateMenu()" style="cursor:pointer;display:flex">${IC.plus}</span>
+<span onclick="closePage();closeIG();goHome()" style="flex:1;text-align:center;font-family:cursive;font-size:30px;cursor:pointer">Gmax</span>
+<span onclick="showLiked()" style="cursor:pointer;display:flex">${IC.heart}</span>`;
+document.body.appendChild(igTop);
+let topFix=document.createElement("style");
+topFix.innerHTML=`
+@media(max-width:800px){
+header{display:none!important}
+.content{padding-top:56px!important}
+.sidebar{top:56px!important}
+}`;
+document.head.appendChild(topFix);
+// ===== EXPLORE INSTAGRAM JAISA =====
+function vertThumb(v){
+  let m=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+  if(m)return "https://i.ytimg.com/vi/"+m[1]+"/oardefault.jpg";
+  return smallThumb(v.thumb);
+}
+exploreGrid=function(list){
+  return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">`+
+  list.map((v,i)=>`<div onclick="explorePlay(${i})" style="position:relative;cursor:pointer;background:#1a1a1a">
+    <img src="${vertThumb(v)}" loading="lazy" decoding="async"
+      onerror="this.onerror=null;this.src='${smallThumb(v.thumb)}'"
+      style="width:100%;aspect-ratio:3/4.4;object-fit:cover;object-position:center;display:block">
+    <svg style="position:absolute;top:7px;right:7px;width:17px;height:17px;filter:drop-shadow(0 1px 3px #000)" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+    ${v.views?`<span style="position:absolute;bottom:7px;left:7px;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000">${fmtViews(v.views)}</span>`:""}
+  </div>`).join("")+`</div>`;
+};
+loadExplore=async function(){
+  exploreList=all.filter(v=>v.platform=="YouTube");
+  let box=document.getElementById("igResults");
+  if(box&&exploreList.length)box.innerHTML=exploreGrid(exploreList);
+  try{
+    let qs=["hindi comedy shorts","funny reels hindi","trending shorts india hindi"];
+    let q=qs[Math.floor(Math.random()*qs.length)];
+    let r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=short&maxResults=30&regionCode=IN&relevanceLanguage=hi&q=${encodeURIComponent(q)}&key=${API_KEY}`);
+    let d=await r.json();
+    if(d.items){
+      let fresh=d.items.map(it=>({title:it.snippet.title,name:it.snippet.channelTitle,platform:"YouTube",url:"https://www.youtube.com/watch?v="+it.id.videoId,thumb:it.snippet.thumbnails.high.url}));
+      exploreList=shuffle([...fresh,...exploreList]);
+    }
+  }catch(e){}
+  box=document.getElementById("igResults");
+  if(box)box.innerHTML=exploreGrid(exploreList);
+};
+// ===== INSTAGRAM REEL LINK SE =====
+let oldEmbed=getEmbed;
+getEmbed=function(v){
+  if(v.platform=="Instagram"){
+    let m=v.url.match(/\/(p|reel|reels)\/([\w-]+)/);
+    if(m)return`<iframe src="https://www.instagram.com/reel/${m[2]}/embed" style="width:100%;height:78vh;border:0;background:#000" allowfullscreen scrolling="no"></iframe>`;
+  }
+  return oldEmbed(v);
+};
+async function addIgReel(){
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let link=prompt("Instagram Reel ki link daalo\n(Instagram me Reel khol, Share dabaa, Copy link kar)");
+  if(!link)return;
+  let m=link.match(/\/(p|reel|reels)\/([\w-]+)/);
+  if(!m)return alert("Ye Instagram Reel ki link nahi lag rahi");
+  let title=prompt("Is reel ka naam kya rakhe?")||"Instagram Reel";
+  let v={title:title,name:myData.username||me.displayName||"Gmax User",platform:"Instagram",
+    url:"https://www.instagram.com/reel/"+m[2]+"/",
+    thumb:"https://www.instagram.com/p/"+m[2]+"/media/?size=l",cat:"Shorts"};
+  mine.unshift(v);saveMine();
+  all.unshift(v);render(all);
+  try{await db.collection("posts").add({...v,uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
+  closePage();
+  alert("Reel lag gayi 📷 Sabko dikhegi");
+}
+let oldCreateMenu=openCreateMenu;
+openCreateMenu=function(){
+  oldCreateMenu();
+  let d=document.createElement("div");
+  d.innerHTML=`<div onclick="addIgReel()" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
+  <span style="font-size:28px">📷</span><div><b>Instagram Reel</b><p style="color:#888;font-size:13px">Reel ki link daalo, yahan chalegi</p></div></div>`;
+  pageBox.appendChild(d);
+};
+// ===== REEL FAST PLAY =====
+["https://www.youtube.com","https://i.ytimg.com","https://www.instagram.com"].forEach(u=>{
+  let l=document.createElement("link");l.rel="preconnect";l.href=u;document.head.appendChild(l);
+});
+let fastBox=document.createElement("div");
+fastBox.style.cssText="position:fixed;inset:0;background:#000;z-index:500;display:none";
+document.body.appendChild(fastBox);
+function fastPlay(v){
+  cur=v;
+  let html="";
+  let yt=(v.url||"").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+  let ig=(v.url||"").match(/\/(p|reel|reels)\/([\w-]+)/);
+  if(yt){
+    html=`<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+      style="width:100%;height:100%;border:0" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>`;
+  }else if(ig){
+    html=`<iframe src="https://www.instagram.com/reel/${ig[2]}/embed/captioned"
+      style="width:100%;height:100%;border:0;background:#000" allowfullscreen scrolling="no"></iframe>`;
+  }else{
+    html=getEmbed(v);
+  }
+  fastBox.innerHTML=`
+  <span onclick="closeFast()" style="position:absolute;top:14px;left:16px;z-index:2;font-size:26px;color:#fff;cursor:pointer;text-shadow:0 1px 4px #000">←</span>
+  <div style="position:absolute;bottom:18px;left:14px;right:80px;z-index:2;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none">
+    <b>@${(v.name||"gmax").replace(/\s/g,"").toLowerCase()}</b>
+    <p style="font-size:14px;margin-top:4px">${v.title}</p>
+  </div>
+  <div style="position:absolute;right:12px;bottom:24px;z-index:2;text-align:center;font-size:26px;line-height:1.9;color:#fff">
+    <div onclick="quickFav('${v.url}')" style="cursor:pointer">🤍</div>
+    <div onclick="closeFast();play('${v.url}')" style="cursor:pointer">💬</div>
+    <div onclick="shareNow()" style="cursor:pointer">↗️</div>
+  </div>`+html;
+  fastBox.style.display="block";
+  }
+function closeFast(){fastBox.style.display="none";fastBox.innerHTML=""}
+explorePlay=function(i){fastPlay(exploreList[i])};
+let oldPlay=play;
+play=function(url){
+  let v=all.find(x=>x.url==url);
+  if(v&&(v.platform=="Instagram"||url.includes("shorts")))return fastPlay(v);
+  oldPlay(url);
+};
+// ===== EXPLORE ATKE NAHI =====
 loadExplore=async function(){
   let box=document.getElementById("igResults");
   let cached=[];
@@ -807,10 +916,10 @@ loadExplore=async function(){
   box=document.getElementById("igResults");
   if(box)box.innerHTML=exploreList.length?exploreGrid(exploreList)
     :`<div style="text-align:center;padding:50px 20px;color:#888">
-      <p style="font-size:40px">📡</p><p style="margin:12px 0">Videos are not loading. Check your connection or API limits.</p>
-      <button onclick="loadExplore()" style="background:#0095f6;color:#fff;border:0;padding:10px 30px;border-radius:10px;font-weight:700;cursor:pointer">Try again</button></div>`;
+      <p style="font-size:40px">📡</p><p style="margin:12px 0">Video nahi aa rahi, net ya limit ki dikkat hai</p>
+      <button onclick="loadExplore()" style="background:#0095f6;color:#fff;border:0;padding:10px 30px;border-radius:10px;font-weight:700;cursor:pointer">Fir se try karo</button></div>`;
 };
-// ===== REELS V2: PORTRAIT THUMBNAILS + AUTO PLAY =====
+// ===== REELS V2: KHADI PHOTO + AUTO PLAY =====
 openReels=function(){
   let list=(exploreList.length?exploreList:all).slice(0,20);
   window.reelList=list;
@@ -852,35 +961,35 @@ openReels=function(){
   },{root:document.getElementById("reelFeed"),threshold:[0.6]});
   document.querySelectorAll(".reelItem").forEach(el=>obs.observe(el));
 };
-// ===== DIRECT VIDEO LINK PLAYER =====
+// ===== SEEDHI VIDEO LINK PLAYER =====
 let oldEmbed5=getEmbed;
 getEmbed=function(v){
   if(v.platform=="Stream"){
     return`<video src="${v.url}" controls autoplay playsinline
       style="width:100%;max-height:75vh;background:#000" preload="metadata"></video>
-    <p style="text-align:center;color:#888;font-size:13px;padding:10px">Use the timeline below to seek forward or backward</p>`;
+    <p style="text-align:center;color:#888;font-size:13px;padding:10px">Aage-peeche karne ke liye neeche wali patti khiskao</p>`;
   }
   return oldEmbed5(v);
 };
 async function addStream(){
-  if(!me)return alert("Please sign in with Google first");
-  let link=prompt("Enter a direct video link\n(The link should end in .mp4)");
+  if(!me)return alert("Pehle Gmail se Login karo");
+  let link=prompt("Seedhi video link daalo\n(Jiske aakhir me .mp4 ho)");
   if(!link)return;
-  if(!link.includes(".mp4"))return alert("This is not a direct video link.\nThe link must end in .mp4.");
-  let title=prompt("Movie title?")||"Movie";
+  if(!link.includes(".mp4"))return alert("Ye seedhi video link nahi hai.\nAakhir me .mp4 hona chahiye.");
+  let title=prompt("Movie ka naam?")||"Movie";
   let v={title:title,name:myData.username||"Gmax",platform:"Stream",url:link,
     thumb:"https://cdn-icons-png.flaticon.com/512/1179/1179069.png",cat:"Movie"};
   mine.unshift(v);saveMine();
   all.unshift(v);render(all);
   try{await db.collection("posts").add({...v,uid:me.uid,username:myData.username||"",photo:me.photoURL||"",time:Date.now()})}catch(e){}
   closePage();
-  alert("Movie added 🎬");
+  alert("Movie lag gayi 🎬");
 }
 let oldCreateMenu4=openCreateMenu;
 openCreateMenu=function(){
   oldCreateMenu4();
   let d=document.createElement("div");
   d.innerHTML=`<div onclick="addStream()" style="display:flex;gap:16px;align-items:center;padding:18px;cursor:pointer;border-bottom:1px solid #1c1c1e">
-  <span style="font-size:28px">🎞️</span><div><b>Direct Video Link</b><p style="color:#888;font-size:13px">Add an .mp4 link to play the video</p></div></div>`;
+  <span style="font-size:28px">🎞️</span><div><b>Seedhi Video Link</b><p style="color:#888;font-size:13px">.mp4 wali link daalo, movie chalegi</p></div></div>`;
   pageBox.appendChild(d);
 };
